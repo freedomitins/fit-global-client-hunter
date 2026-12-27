@@ -26,15 +26,38 @@ const COUNTRIES = ['United States','United Kingdom','Canada','Australia','German
 const CATEGORIES = ['Real Estate Agencies','Restaurants','Dental Clinics','Medical Clinics','Law Firms','Construction Companies','Marketing Agencies','Digital Agencies','Hotels','E-commerce Stores','Educational Institutions','Consulting Companies','Accounting Firms','Local Service Businesses','Interior Design Companies','Automotive Businesses','Small and Medium Businesses'];
 const SERVICES = ['WordPress Development','Elementor Website Design','Website Redesign','Landing Page Development','WooCommerce Development','Shopify Development','Website Speed Optimization','Website Maintenance','Website Migration','Technical SEO Improvements'];
 
+
+const ICONS={
+home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+start:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+dashboard:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/>',
+finder:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/>',
+scanner:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
+verify:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/><path d="m16 19 2 2 4-4"/>',
+writer:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+crm:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 15.2c2.4.3 4 1.9 4.5 4.3"/>',
+followups:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
+academy:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/>',
+roadmap:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14"/><path d="M15 6v14"/>',
+templates:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/>',
+calculator:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>',
+glossary:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+integrations:'<path d="M9 2v6"/><path d="M15 2v6"/><path d="M5 8h14v3a7 7 0 0 1-14 0Z"/><path d="M12 18v4"/>',
+settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+shield:'<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/><path d="m9 12 2 2 4-4"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+building:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/><path d="M10 21v-3h4v3"/>'};
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+
 const VIEWS = [
-  ['home','🏠 Home'],['start','🚀 শুরু করুন এখানে'],['dashboard','📊 Dashboard'],['finder','🌍 Global Lead Finder'],
-  ['scanner','🔎 Website Scanner'],['verify','✉️ Email Verification'],['writer','✍️ AI Email Writer'],
-  ['crm','👥 Smart CRM'],['followups','⏰ Follow-up Manager'],['academy','🎓 Academy'],['roadmap','🗓️ 90-Day Roadmap'],
-  ['templates','📝 Templates'],['calculator','💵 Price Calculator'],['glossary','📖 সহজ ভাষায়'],
-  ['integrations','🔌 API Integrations'],['settings','⚙️ Settings']
+  ['home','Home'],['start','শুরু করুন এখানে'],['dashboard','Dashboard'],['finder','Global Lead Finder'],
+  ['scanner','Website Scanner'],['verify','Email Verification'],['writer','AI Email Writer'],
+  ['crm','Smart CRM'],['followups','Follow-up Manager'],['academy','Academy'],['roadmap','90-Day Roadmap'],
+  ['templates','Templates'],['calculator','Price Calculator'],['glossary','সহজ ভাষায়'],
+  ['integrations','API Integrations'],['settings','Settings']
 ];
 let current = 'home';
-$('#nav').innerHTML = VIEWS.map(([id, label]) => `<button data-view="${id}" onclick="go('${id}')">${label}</button>`).join('');
+$('#nav').innerHTML = VIEWS.map(([id, label]) => `<button data-view="${id}" onclick="go('${id}')">${icon(id)}<span>${label}</span></button>`).join('');
 function go(id) {
   current = id;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
@@ -69,8 +92,8 @@ RENDER.home = () => {
   <p class="sub">আসসালামু আলাইকুম। আপনারা শুধু একটি কোর্সে যুক্ত হননি, যুক্ত হয়েছেন একটি <b>আস্থার পরিবারে</b>। এই platform-টি আমি ভালোবেসে সবার জন্য উন্মুক্ত করে দিলাম। মনে রাখবেন, Financial Freedom কোনো জাদু নয় — এটি skill, প্রতিদিনের সৎ কাজ আর ধৈর্যের roadmap। আমরা দিচ্ছি সঠিক পথ আর আসল data; হাঁটতে হবে আপনাদেরই, আমরা পাশে আছি।</p>
   <p class="small">— Mohammad Rabiul Hossain (Freedom), Founder, Freedom IT Institutions</p></div>
   <div class="grid">
-    ${[['🌍 আসল Business','OpenStreetMap থেকে সত্যিকারের business, ভুয়া lead নয়।'],['✉️ প্রকাশিত Email','শুধু official website-এ প্রকাশিত email, sourceসহ। অনুমান করা email কখনো নয়।'],['🛡️ সৎ Verification','VALID না হলে VALID বলা হয় না। যাচাইহীন email outreach-এ যায় না।'],['✍️ মানবিক Email','আসল website সমস্যা ধরে লেখা, আপনার নাম-email automatic signatureসহ।'],['⏰ Follow-up System','৫ দিন, তারপর ৭ দিন — তারিখ নিজে নিজে তৈরি হয়।'],['🎓 Academy + Roadmap','১৫টি skill আর 90 দিনের পরিকল্পনা, ধাপে ধাপে।']]
-      .map(([t, d]) => `<div class="card"><h3>${t}</h3><p class="small">${d}</p></div>`).join('')}
+    ${[['finder|আসল Business','OpenStreetMap থেকে সত্যিকারের business, ভুয়া lead নয়।'],['mail|প্রকাশিত Email','শুধু official website-এ প্রকাশিত email, sourceসহ। অনুমান করা email কখনো নয়।'],['shield|সৎ Verification','VALID না হলে VALID বলা হয় না। যাচাইহীন email outreach-এ যায় না।'],['writer|মানবিক Email','আসল website সমস্যা ধরে লেখা, আপনার নাম-email automatic signatureসহ।'],['followups|Follow-up System','৫ দিন, তারপর ৭ দিন — তারিখ নিজে নিজে তৈরি হয়।'],['academy|Academy + Roadmap','১৫টি skill আর 90 দিনের পরিকল্পনা, ধাপে ধাপে।']]
+      .map(([t, d]) => { const [ic, title] = t.split('|'); return `<div class="card"><span class="ic">${icon(ic)}</span><h3>${title}</h3><p class="small">${d}</p></div>`; }).join('')}
   </div>
   <div class="note">সৎ কথা: কোনো system-ই client বা inbox-এ পৌঁছানোর guarantee দিতে পারে না। এই platform আপনার সম্ভাবনা সবচেয়ে বেশি বাড়ায় — সঠিক lead, সঠিক email, সঠিক follow-up দিয়ে।</div>`;
 };
@@ -124,7 +147,7 @@ RENDER.finder = () => {
       <div><label>কয়টি lead চান</label><input id="fLimit" type="number" value="20" min="1" max="50"></div>
       <div><label>শুধু contactable lead</label><select id="fContact"><option value="1" selected>হ্যাঁ (সুপারিশ করা)</option><option value="0">না, সব দেখান</option></select></div>
     </div>
-    <button class="btn" id="fBtn" onclick="runDiscover()">🔍 Search করুন</button>
+    <button class="btn" id="fBtn" onclick="runDiscover()">Search করুন</button>
     <span class="small"> Search-এ ২০–৬০ সেকেন্ড লাগতে পারে, website থেকে email খোঁজা হয় বলে।</span>
     <div id="fDiag" style="margin-top:12px"></div>
   </div>
@@ -146,7 +169,7 @@ async function runDiscover() {
         <td><button class="btn small" onclick="saveLead(${i})">Save</button></td></tr>`).join('')}
       </table></div></div>` : '<div class="card">এই search-এ contactable lead পাওয়া যায়নি। অন্য শহর/category চেষ্টা করুন — সংখ্যা বাড়াতে ভুয়া lead দেওয়া হয় না।</div>';
   } catch (e) { $('#fDiag').innerHTML = `<div class="note">সমস্যা হয়েছে: ${esc(e.message)}<br>কিছুক্ষণ পর আবার চেষ্টা করুন।</div>`; }
-  btn.disabled = false; btn.textContent = '🔍 Search করুন';
+  btn.disabled = false; btn.textContent = 'Search করুন';
 }
 function saveLead(i) {
   const b = lastResults[i]; if (!b) return;
@@ -209,7 +232,7 @@ RENDER.verify = () => {
   <div class="card">
     <label>একটি email, অথবা প্রতি লাইনে একটি করে অনেকগুলো</label>
     <textarea id="vInput" rows="5" placeholder="info@example.com"></textarea>
-    <button class="btn" id="vBtn" onclick="runVerify()">✉️ Verify করুন</button>
+    <button class="btn" id="vBtn" onclick="runVerify()">Verify করুন</button>
     <button class="btn ghost" onclick="verifyCrmEmails()">CRM-এর সব email যাচাই করুন</button>
     <div id="vOut" style="margin-top:14px"></div>
   </div>
@@ -237,7 +260,7 @@ async function doVerify(emails) {
     $('#vOut').innerHTML = (j.zerobounceConfigured ? '<div class="good">ZeroBounce যুক্ত আছে — VALID মানে provider নিশ্চিত করেছে।</div>' : '<div class="note">ZeroBounce এখনো যুক্ত নয়, তাই VALID আসবে না। API Integrations page-এ যোগ করার নিয়ম আছে।</div>') +
       j.results.map(r => `<div class="check"><div>${statusBadge(r.status)} <b>${esc(r.email)}</b> ${r.roleBased ? badge('Role-based', 'b-grey') : ''}<br><span class="small">${esc(r.reason)}</span></div></div>`).join('');
   } catch (e) { $('#vOut').innerHTML = `<div class="note">সমস্যা: ${esc(e.message)}</div>`; }
-  if (btn) { btn.disabled = false; btn.textContent = '✉️ Verify করুন'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Verify করুন'; }
 }
 
 function signature() {
