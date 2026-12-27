@@ -1,0 +1,124 @@
+import { sendJson, readBody, fetchWithTimeout, safeFetchText, extractEmails, isEmail, cleanEmail, emailCategory } from '../lib/util.js';
+
+const CATEGORY_TAGS = {
+  'Real Estate Agencies': '["office"="estate_agent"]',
+  'Restaurants': '["amenity"="restaurant"]',
+  'Dental Clinics': '["healthcare"="dentist"]',
+  'Medical Clinics': '["healthcare"="clinic"]',
+  'Law Firms': '["office"="lawyer"]',
+  'Construction Companies': '["office"="construction"]',
+  'Marketing Agencies': '["office"="advertising_agency"]',
+  'Digital Agencies': '["office"="advertising_agency"]',
+  'Hotels': '["tourism"="hotel"]',
+  'E-commerce Stores': '["shop"]',
+  'Educational Institutions': '["amenity"~"school|college|university"]',
+  'Consulting Companies': '["office"="consulting"]',
+  'Accounting Firms': '["office"="accountant"]',
+  'Local Service Businesses': '["shop"]',
+  'Interior Design Companies': '["shop"="interior_decoration"]',
+  'Automotive Businesses': '["shop"~"car_repair|car"]',
+  'Small and Medium Businesses': '["office"]'
+};
+const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+
+function authenticity(b) {
+  let s = 30; const reasons = ['Listed in OpenStreetMap with a name (+30)'];
+  if (b.website) { s += 25; reasons.push('Has a website (+25)'); }
+  if (b.email) { s += 20; reasons.push('Published email found (+20)'); }
+  if (b.phone || b.whatsapp) { s += 10; reasons.push('Phone/WhatsApp listed (+10)'); }
+  if (b.address) { s += 10; reasons.push('Address listed (+10)'); }
+  if (b.category) { s += 5; reasons.push('Category matches search (+5)'); }
+  return { score: Math.min(100, s), reasons, status: s >= 75 ? 'Verified Business' : s >= 55 ? 'Partially Verified' : 'Needs Review' };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return sendJson(res, 405, { error: 'POST only' });
+  const body = await readBody(req);
+  const country = String(body.country || 'United States').slice(0, 80);
+  const city = String(body.city || 'New York').slice(0, 80);
+  const category = String(body.category || 'Real Estate Agencies').slice(0, 80);
+  const keyword = String(body.keyword || '').slice(0, 60).replace(/["\\]/g, '');
+  const limit = Math.min(50, Math.max(1, Number(body.limit) || 20));
+  const contactableOnly = body.contactableOnly !== false;
+  const diagnostics = [];
+
+  // 1) Geocode city
+  let geo;
+  try {
+    const r = await fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(city + ', ' + country)}`, { headers: { 'User-Agent': 'FIT-Global-Client-Hunter/1.0 (admin@freedomitinstitutions.com)' } }, 10000);
+    const j = await r.json();
+    if (!j.length) return sendJson(res, 200, { businesses: [], diagnostics: [`Nominatim: city not found for "${city}, ${country}"`], kept: 0, dropped: 0 });
+    geo = j[0];
+    diagnostics.push(`Nominatim: located ${geo.display_name}`);
+  } catch (e) { return sendJson(res, 502, { error: 'Geocoding failed. Please retry in a minute.', diagnostics: [String(e.message || e)] }); }
+
+  const lat = Number(geo.lat), lon = Number(geo.lon);
+  const radius = 15000;
+  const tag = CATEGORY_TAGS[category];
+  const filter = keyword ? `["name"~"${keyword}",i]` : (tag || '["office"]');
+  const query = `[out:json][timeout:25];(node${filter}["name"](around:${radius},${lat},${lon});way${filter}["name"](around:${radius},${lat},${lon}););out center tags 300;`;
+
+  let elements = null;
+  for (const mirror of MIRRORS) {
+    try {
+      const r = await fetchWithTimeout(mirror, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'FIT-Global-Client-Hunter/1.0' }, body: 'data=' + encodeURIComponent(query) }, 30000);
+      if (!r.ok) { diagnostics.push(`Overpass ${new URL(mirror).host}: HTTP ${r.status}`); continue; }
+      const j = await r.json();
+      elements = j.elements || [];
+      diagnostics.push(`Overpass ${new URL(mirror).host}: ${elements.length} named businesses in pool`);
+      break;
+    } catch (e) { diagnostics.push(`Overpass ${new URL(mirror).host}: ${e.name === 'AbortError' ? 'timeout' : e.message}`); }
+  }
+  if (!elements) return sendJson(res, 502, { error: 'Business source is busy right now. Please retry in a few minutes.', diagnostics });
+
+  const seen = new Set();
+  let pool = [];
+  for (const el of elements) {
+    const t = el.tags || {};
+    const name = t.name;
+    if (!name) continue;
+    const website = t['contact:website'] || t.website || '';
+    const domain = website ? website.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase() : '';
+    const key = (name.toLowerCase() + '|' + domain);
+    if (seen.has(key)) continue; seen.add(key);
+    const email = cleanEmail(t['contact:email'] || t.email || '');
+    const whatsapp = t['contact:whatsapp'] || t.whatsapp || '';
+    pool.push({
+      name, category, city, country,
+      address: [t['addr:housenumber'], t['addr:street'], t['addr:city'], t['addr:postcode']].filter(Boolean).join(' '),
+      website, phone: t['contact:phone'] || t.phone || '', whatsapp,
+      email: isEmail(email) ? email : '', emailSource: isEmail(email) ? 'OpenStreetMap directory tag' : '', emailConfidence: isEmail(email) ? 'Trusted Business Directory' : '',
+      source: 'OpenStreetMap', sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
+      collectedAt: new Date().toISOString()
+    });
+  }
+
+  // 2) Enrich websites for published emails until limit of contactable is filled
+  const contactable = b => Boolean(b.email || b.whatsapp);
+  if (contactableOnly) {
+    const need = () => pool.filter(contactable).length < limit;
+    const candidates = pool.filter(b => !contactable(b) && b.website).slice(0, 30);
+    let enriched = 0;
+    for (let i = 0; i < candidates.length && need(); i += 5) {
+      await Promise.all(candidates.slice(i, i + 5).map(async b => {
+        try {
+          const home = await safeFetchText(b.website.startsWith('http') ? b.website : 'https://' + b.website, { ms: 7000 });
+          let found = extractEmails(home.text);
+          let src = home.url;
+          if (!found.length) {
+            try { const c = await safeFetchText(new URL('/contact', home.url).toString(), { ms: 6000 }); found = extractEmails(c.text); src = c.url; } catch {}
+          }
+          if (found.length) { b.email = found[0].email; b.emailSource = src; b.emailConfidence = 'Official Website Source'; b.emailCategory = emailCategory(b.email); enriched++; }
+        } catch {}
+      }));
+    }
+    diagnostics.push(`Website enrichment: checked official websites, found ${enriched} published emails`);
+  }
+
+  pool.sort((a, b) => (contactable(b) - contactable(a)) || ((b.website ? 1 : 0) - (a.website ? 1 : 0)));
+  const keptAll = contactableOnly ? pool.filter(contactable) : pool;
+  const dropped = pool.length - keptAll.length;
+  const businesses = keptAll.slice(0, limit).map(b => ({ ...b, authenticity: authenticity(b) }));
+  diagnostics.push(contactableOnly ? `Kept ${businesses.length} contactable, dropped ${dropped} without published email/WhatsApp` : `Showing ${businesses.length} businesses`);
+  sendJson(res, 200, { businesses, kept: businesses.length, dropped, poolSize: pool.length, diagnostics });
+}
