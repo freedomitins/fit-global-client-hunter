@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIT Global Client Hunter — সবার জন্য উন্মুক্ত</title>
+<meta name="description" content="Genuine global lead generation, email verification and client acquisition. One premium version, open to everyone. Freedom IT Institutions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#101B33;--blue:#477BFF;--teal:#16B8A6;--text:#1D2939;--muted:#667085;--bg:#F5F7FB;--ok:#12B76A;--warn:#F79009;--err:#F04438;--border:#E4E7EC;--r:14px}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--blue)}button{font-family:inherit;cursor:pointer}
+.layout{display:flex;min-height:100vh}
+aside{width:250px;background:var(--navy);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto;flex-shrink:0}
+.logo{font-weight:800;font-size:19px;line-height:1.25}.logo span{color:var(--teal)}
+.tag{font-size:12px;color:#B9C4DC;margin:6px 0 18px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#D7DEEE;padding:9px 12px;border-radius:10px;font-size:14px;margin:2px 0}
+nav button:hover{background:#1B2A4D}nav button.active{background:var(--blue);color:#fff;font-weight:600}
+main{flex:1;padding:26px;max-width:1180px;margin:0 auto;width:100%}
+h1{font-size:30px;margin:0 0 8px}h2{font-size:21px;margin:22px 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;line-height:1.6}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:18px;margin:14px 0;box-shadow:0 1px 3px rgba(16,27,51,.05)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat{font-size:32px;font-weight:800}.statlabel{color:var(--muted);font-size:13px}
+.btn{background:var(--blue);color:#fff;border:0;padding:11px 18px;border-radius:11px;font-weight:600;font-size:14px}
+.btn:hover{filter:brightness(1.07)}.btn.teal{background:var(--teal)}.btn.ghost{background:#fff;color:var(--text);border:1px solid var(--border)}
+.btn.small{padding:7px 12px;font-size:13px}.btn:disabled{opacity:.55;cursor:wait}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:11px;font-family:inherit;font-size:14px;background:#fff;margin:4px 0 12px}
+label{font-size:13px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.b-ok{background:#E6F7EE;color:#067647}.b-warn{background:#FEF4E2;color:#B54708}.b-err{background:#FEECEB;color:#B42318}.b-info{background:#EAF0FF;color:#175CD3}.b-grey{background:#EEF2F6;color:#475467}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.hero{background:linear-gradient(135deg,var(--navy),#17305E);color:#fff;border-radius:20px;padding:36px 30px;margin-bottom:18px}
+.hero h1{font-size:36px}.hero p{color:#C9D5F2;line-height:1.7;max-width:760px}
+.note{background:#FFFAEB;border:1px solid #FEDF89;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
+.good{background:#ECFDF3;border:1px solid #ABEFC6;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
+.small{font-size:13px;color:var(--muted);line-height:1.6}
+pre{white-space:pre-wrap;background:#F9FAFB;border:1px solid var(--border);border-radius:12px;padding:14px;font-family:inherit;font-size:14px;line-height:1.65}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #F0F2F5}
+.check input{width:auto;margin-top:3px}
+.progress{height:10px;background:#EAECF0;border-radius:99px;overflow:hidden}.progress div{height:100%;background:var(--teal)}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;padding:13px 18px;border-radius:12px;display:none;z-index:50;max-width:90vw}
+.menuBtn{display:none}
+@media(max-width:820px){aside{position:fixed;left:-270px;z-index:40;transition:left .25s}aside.open{left:0}.menuBtn{display:inline-block;margin-bottom:14px}main{padding:16px}.hero h1{font-size:27px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="sidebar">
+  <div class="logo">FIT <span>Global Client Hunter</span></div>
+  <div class="tag">সবার জন্য উন্মুক্ত · একটাই premium version<br>Freedom IT Institutions</div>
+  <nav id="nav"></nav>
+  <p class="tag" style="margin-top:18px">Genuine data over more data.<br>আস্থার পরিবার</p>
+</aside>
+<main>
+  <button class="btn ghost menuBtn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰ Menu</button>
+  <div id="view"></div>
+  <p class="small" style="margin-top:30px">FIT Global Client Hunter · Freedom IT Institutions · Data source: OpenStreetMap (© OpenStreetMap contributors) · এই version-এ আপনার data আপনার নিজের browser-এ থাকে।</p>
+</main>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
