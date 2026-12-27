@@ -7,6 +7,8 @@
    emails, notes in inputs) is never touched. */
 (function () {
   var DICT = {
+    'লাইট': 'Light',
+    'ডার্ক': 'Dark',
     /* sidebar / chrome */
     'সবার জন্য উন্মুক্ত · একটাই premium version': 'Open to everyone · one premium version',
     'সবার জন্য উন্মুক্ত': 'Open to Everyone',
