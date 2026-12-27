@@ -90,7 +90,7 @@ RENDER.home = () => {
   </div>
   <div class="card"><h3>Founder-এর বার্তা</h3>
   <p class="sub">আসসালামু আলাইকুম। আপনারা শুধু একটি কোর্সে যুক্ত হননি, যুক্ত হয়েছেন একটি <b>আস্থার পরিবারে</b>। এই platform-টি আমি ভালোবেসে সবার জন্য উন্মুক্ত করে দিলাম। মনে রাখবেন, Financial Freedom কোনো জাদু নয় — এটি skill, প্রতিদিনের সৎ কাজ আর ধৈর্যের roadmap। আমরা দিচ্ছি সঠিক পথ আর আসল data; হাঁটতে হবে আপনাদেরই, আমরা পাশে আছি।</p>
-  <p class="small">— Mohammad Rabiul Hossain (Freedom), Founder, Freedom IT Institutions</p></div>
+  <p style="margin:14px 0 0;font-weight:700"><span style="background:linear-gradient(90deg,#10D0F0,#1090C0);-webkit-background-clip:text;background-clip:text;color:transparent">- Rabiul Hossain</span> <span style="color:#1090C0">|</span> Founder &amp; CEO <span style="color:#1090C0">~</span> Freedom IT Institutions</p></div>
   <div class="grid">
     ${[['finder|আসল Business','OpenStreetMap থেকে সত্যিকারের business, ভুয়া lead নয়।'],['mail|প্রকাশিত Email','শুধু official website-এ প্রকাশিত email, sourceসহ। অনুমান করা email কখনো নয়।'],['shield|সৎ Verification','VALID না হলে VALID বলা হয় না। যাচাইহীন email outreach-এ যায় না।'],['writer|মানবিক Email','আসল website সমস্যা ধরে লেখা, আপনার নাম-email automatic signatureসহ।'],['followups|Follow-up System','৫ দিন, তারপর ৭ দিন — তারিখ নিজে নিজে তৈরি হয়।'],['academy|Academy + Roadmap','১৫টি skill আর 90 দিনের পরিকল্পনা, ধাপে ধাপে।']]
       .map(([t, d]) => { const [ic, title] = t.split('|'); return `<div class="card"><span class="ic">${icon(ic)}</span><h3>${title}</h3><p class="small">${d}</p></div>`; }).join('')}
