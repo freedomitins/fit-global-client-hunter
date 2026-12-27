@@ -83,7 +83,7 @@ const RENDER = {};
 RENDER.home = () => {
   $('#view').innerHTML = `
   <div class="hero"><div style="margin-bottom:18px;max-width:340px"><img src="logo.png" alt="Freedom IT Institutions" style="width:100%;height:auto;display:block;filter:drop-shadow(0 2px 8px rgba(0,0,0,.4))"></div>
-    <h1>আসল client খুঁজুন, সৎ পথে।</h1>
+    <h1>Master Skills. Build Your Future. Go Global.</h1>
     <p>FIT Global Client Hunter সবার জন্য উন্মুক্ত — কোনো free/premium আলাদা version নেই, একটাই premium version, সব feature সবার জন্য। আসল business, প্রকাশিত email, সৎ verification আর মানবিক outreach দিয়ে ধাপে ধাপে client পাওয়ার পুরো system।</p>
     <div class="row"><button class="btn teal" onclick="go('start')">শুরু করুন এখানে →</button>
     <button class="btn ghost" onclick="go('finder')">Lead খুঁজুন</button></div>
