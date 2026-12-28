@@ -122,13 +122,13 @@ RENDER.dashboard = () => {
   const count = f => L.filter(f).length;
   const due = L.filter(l => l.nextFollowUp && l.nextFollowUp <= today() && !['Replied','Converted','Not Interested','Lost'].includes(l.status)).length;
   const stats = [
-    ['মোট Lead', L.length], ['Emailসহ Lead', count(l => l.email)], ['VALID Email', count(l => l.emailStatus === 'VALID')],
-    ['Contacted', count(l => ['Contacted','Replied','Interested','Converted'].includes(l.status))],
-    ['Reply পেয়েছেন', count(l => ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation','Converted'].includes(l.status))],
-    ['Client হয়েছেন 🎉', count(l => l.status === 'Converted')], ['Follow-up বাকি আজ', due], ['Draft তৈরি', S.drafts.length]
+    ['মোট Lead', L.length, "goCrm('all')"], ['Emailসহ Lead', count(l => l.email), "goCrm('email')"], ['VALID Email', count(l => l.emailStatus === 'VALID'), "goCrm('valid')"],
+    ['Contacted', count(l => ['Contacted','Replied','Interested','Converted'].includes(l.status)), "goCrm('sent')"],
+    ['Reply পেয়েছেন', count(l => ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation','Converted'].includes(l.status)), "goCrm('replied')"],
+    ['Client হয়েছেন 🎉', count(l => l.status === 'Converted'), "goCrm('converted')"], ['Follow-up বাকি আজ', due, "goCrm('followup')"], ['Draft তৈরি', S.drafts.length, "go('writer')"]
   ];
-  $('#view').innerHTML = `<h1>Dashboard</h1><p class="sub">সব সংখ্যা আপনার আসল data থেকে — কোনো বানানো হিসাব নেই।</p>
-  <div class="grid">${stats.map(([t, n]) => `<div class="card"><div class="stat">${n}</div><div class="statlabel">${t}</div></div>`).join('')}</div>
+  $('#view').innerHTML = `<h1>Dashboard</h1><p class="sub">সব সংখ্যা আপনার আসল data থেকে — কোনো বানানো হিসাব নেই। যেকোনো card-এ click করলেই সেই lead-গুলো দেখা যাবে।</p>
+  <div class="grid">${stats.map(([t, n, act]) => `<div class="card statCard" role="button" tabindex="0" title="${t}" onclick="${act}" onkeydown="if(event.key==='Enter')${act}"><div class="stat">${n}</div><div class="statlabel">${t}</div></div>`).join('')}</div>
   ${L.length === 0 ? `<div class="card"><h3>এখনো কোনো lead নেই</h3><p class="small">প্রথম search চালালেই এখানে হিসাব দেখা যাবে।</p><button class="btn" onclick="go('finder')">প্রথম Lead খুঁজুন →</button></div>` : ''}
   <div class="card"><h3>আজকের পরের কাজ</h3><p class="small">${due ? `আজ ${due}টি follow-up বাকি আছে।` : 'আজ কোনো follow-up বাকি নেই। নতুন lead খুঁজুন অথবা Academy-র একটি skill শেষ করুন।'}</p>
   <div class="row"><button class="btn small" onclick="go('followups')">Follow-up দেখুন</button><button class="btn small ghost" onclick="go('academy')">Academy</button></div></div>`;
@@ -341,6 +341,65 @@ function runWriter() {
   lastDraft = { ...d, leadId: lead.id, to: lead.email, createdAt: today() };
   const gate = gateCheck(lead);
   $('#wOut').innerHTML = `
+    ${gate.pass ? '<div class="good">✅ Strict Send Gate pass — এই lead-কে পাঠানো নিরাপদ।</div>' : `<div class="note">⚠️ Strict Send Gate pass হয়নি: ${gate.reasons.map(esc).join('; ')}। Draft দেখতে পারবেন, কিন্তু পাঠানোর আগে যাচাই শেষ করুন।</div>`}
+    <p class="small"><b>ব্যবহৃত evidence:</b> ${esc(d.evidence)}</p>
+    <h3>Subject</h3><pre id="dSubject">${esc(d.subject)}</pre>
+    <h3>Email Body</h3><pre id="dBody">${esc(d.body)}</pre>
+    <h3>Follow-up ১ (৫ দিন পর)</h3><pre>${esc(d.follow1)}</pre>
+    <h3>Follow-up ২ (আরও ৭ দিন পর)</h3><pre>${esc(d.follow2)}</pre>
+    <div class="row">
+      <button class="btn small" onclick="copyText(document.getElementById('dSubject').textContent+'\n\n'+document.getElementById('dBody').textContent)">📋 Subject+Body Copy</button>
+      <button class="btn small ghost" onclick="saveDraft()">Draft Save করুন</button>
+      <button class="btn small teal" onclick="markSent('${lead.id}')">Gmail থেকে পাঠিয়েছি — Mark Sent</button>
+    </div>
+    <p class="small">Inbox-এ যাওয়ার সম্ভাবনা বাড়াতে: শুরুতে দিনে ২০–৩০টির বেশি পাঠাবেন না, একই email সবাইকে হুবহু পাঠাবেন না।</p>`;
+}
+function copyText(t) { navigator.clipboard.writeText(t).then(() => toast('Copy হয়েছে')); }
+function saveDraft() { if (!lastDraft) return; S.drafts.unshift({ id: uid(), ...lastDraft }); save(); toast('Draft save হয়েছে'); }
+function markSent(leadId) {
+  const lead = S.leads.find(l => l.id === leadId); if (!lead) return;
+  lead.status = 'Contacted'; lead.sentAt = today(); lead.followStage = 1;
+  lead.nextFollowUp = addDays(today(), Number(S.settings.follow1) || 5);
+  save(); toast(`Sent হিসেবে mark হয়েছে। Follow-up: ${lead.nextFollowUp}`);
+}
+
+/* ---- Per-lead Send Mail compose (direct send, no gate warning) ---- */
+let composeLeadId = null, composeEdited = false;
+function subjectOptions(lead, service) {
+  const issue = lead.scan?.issues?.[0];
+  const opts = [
+    `Quick idea for ${lead.name}'s website`,
+    `Noticed something on ${lead.name}'s website`,
+    `Helping ${lead.name} get more enquiries from your website`,
+    `${service} for ${lead.name} — a short introduction`,
+    `A small website improvement for ${lead.name}`,
+    `WordPress help for ${lead.name} in ${lead.city || 'your area'}`,
+    `Can I send ${lead.name} a short website summary?`,
+    `Improving ${lead.name}'s online presence`
+  ];
+  if (issue) opts.unshift(`About ${issue.issue.toLowerCase()} on ${lead.name}'s website`);
+  return [...new Set(opts)].slice(0, 8);
+}
+function composeBody(lead, service) {
+  const issue = lead.scan?.issues?.[0];
+  const opening = issue
+    ? `While looking at your website, I noticed ${issue.issue.toLowerCase()} (${issue.evidence}). It is a small thing, but it can quietly cost enquiries.`
+    : `I came across ${lead.name}${lead.city ? ' in ' + lead.city : ''} and had a look at your online presence. I believe your website could bring you more enquiries with a few focused improvements.`;
+  return `Hello ${lead.name} team,\n\n${opening}\n\nI am a professional web designer, developer and WordPress expert. I help businesses with custom WordPress and Elementor websites, redesigns, landing pages, WooCommerce stores, speed optimization and ongoing maintenance — practical work, explained in plain words, with no obligation.\n\nFor ${lead.name}, I would start with ${service.toLowerCase()} and show you exactly what I would improve before you decide anything.\n\nWould you like me to send a short summary of the improvements I have in mind for ${lead.name} — or we can have a quick call, whichever suits you better.\n\nWould that be helpful?` + signature();
+}
+function openCompose(leadId) {
+  const lead = S.leads.find(l => l.id === leadId); if (!lead || !lead.email) return;
+  if (!profileComplete()) { openProfileSetup(leadId); return; }
+  composeLeadId = leadId; composeEdited = false;
+  closeCompose();
+  const service = SERVICES[0];
+  const subjects = subjectOptions(lead, service);
+  const ov = document.createElement('div');
+  ov.className = 'modalOverlay'; ov.id = 'composeModal';
+  ov.innerHTML = `<div class="modalPanel" role="dialog" aria-modal="true">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">✉ Send Mail</h2>
+    <button class="btn small ghost" onclick="closeCompose()">বন্ধ করুন</button></div>
+    <p class="small"><b>${esc(lead.name)}</b>${lead.city ? ' · ' + esc(lead.city) : ''}${lead.category ? ' · ' + esc(lead.category) : ''}</p>
     <label>কার কাছে (To)</label><input id="cTo" value="${esc(lead.email)}" readonly>
     <label>Service</label><select id="cService" onchange="composeServiceChanged()">${SERVICES.map(sv => `<option>${sv}</option>`).join('')}</select>
     <label>Subject বাছুন</label><select id="cSubjectSel" onchange="document.getElementById('cSubject').value=this.value">${subjects.map(sv => `<option>${esc(sv)}</option>`).join('')}</select>
@@ -349,7 +408,7 @@ function runWriter() {
     <div class="row">
       <button class="btn" id="cGmailBtn" onclick="sendViaGmail()">Gmail-এ পাঠান</button>
       <button class="btn ghost" id="cMailtoBtn" onclick="sendViaMailto()">Mail app দিয়ে পাঠান</button>
-      <button class="btn ghost" onclick="copyText(document.getElementById('cSubject').value+'\\n\\n'+document.getElementById('cBody').value)">Copy করুন</button>
+      <button class="btn ghost" onclick="copyText(document.getElementById('cSubject').value+'\n\n'+document.getElementById('cBody').value)">Copy করুন</button>
       <button class="btn ghost" onclick="composeRegenerate()">আবার তৈরি করুন</button>
     </div>
     <p class="small">Gmail খুলবে আপনার নিজের account-এ — সেখানে দেখে নিয়ে নিজে Send চাপবেন। কোনো silent বা bulk sending হয় না, inbox-এ পৌঁছানোর guarantee-ও নেই। শুরুতে দিনে ২০–৩০টির বেশি পাঠাবেন না।</p>
@@ -401,7 +460,58 @@ function confirmComposeSent() {
   if (!composeLeadId) return;
   markSent(composeLeadId);
   closeCompose();
-  if (current === 'crm') renderCrmTable();
+  if (current === 'crm') RENDER.crm();
+}
+
+/* ---- Smart CRM (restored) with category tabs ---- */
+let crmTab = 'all';
+const CRM_TABS = [
+  ['all', 'সব Lead', l => true],
+  ['new', 'নতুন Lead', l => ['New','Business Verified','Website Analyzed','Email Found','Email Verified','Ready for Outreach'].includes(l.status)],
+  ['sent', 'পাঠানো হয়েছে', l => ['Contacted','Interested','Meeting Scheduled','Proposal Sent','Negotiation'].includes(l.status) || (l.sentAt && !['Replied','Converted','Not Interested','Lost'].includes(l.status))],
+  ['followup', 'Follow-up', l => Boolean(l.nextFollowUp) && l.followStage >= 1 && l.followStage <= 2 && !['Replied','Converted','Not Interested','Lost'].includes(l.status)],
+  ['replied', 'Reply এসেছে', l => ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation'].includes(l.status)],
+  ['converted', 'Client হয়েছে', l => l.status === 'Converted'],
+  ['email', 'Emailসহ Lead', l => Boolean(l.email)],
+  ['valid', 'VALID Email', l => l.emailStatus === 'VALID']
+];
+const CRM_MAIN_TABS = ['all','new','sent','followup','replied','converted'];
+function crmTabFilter(tab) { return (CRM_TABS.find(t => t[0] === tab) || CRM_TABS[0])[2]; }
+function goCrm(tab) { crmTab = tab || 'all'; go('crm'); }
+function setCrmTab(tab) { crmTab = tab; RENDER.crm(); }
+RENDER.crm = () => {
+  const counts = {};
+  for (const [id, , f] of CRM_TABS) counts[id] = S.leads.filter(f).length;
+  const tabIds = CRM_MAIN_TABS.includes(crmTab) ? CRM_MAIN_TABS : [...CRM_MAIN_TABS, crmTab];
+  $('#view').innerHTML = `<h1>Smart CRM</h1>
+  <p class="sub">সব lead, status, note আর হিসাব এক জায়গায়। Data আপনার browser-এ থাকে — মাঝে মাঝে Backup download করে রাখুন।</p>
+  <div class="row" style="margin-bottom:12px">${tabIds.map(id => {
+    const t = CRM_TABS.find(x => x[0] === id);
+    return `<button class="btn small ${crmTab === id ? '' : 'ghost'}" onclick="setCrmTab('${id}')">${t[1]} <span class="badge ${crmTab === id ? 'b-info' : 'b-grey'}">${counts[id]}</span></button>`;
+  }).join('')}</div>
+  <div class="card"><div class="row">
+    <input id="crmSearch" placeholder="নাম/email খুঁজুন" style="max-width:280px;margin:0" oninput="renderCrmTable()">
+    <select id="crmFilter" style="max-width:220px;margin:0" onchange="renderCrmTable()"><option value="">সব status</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select>
+    <button class="btn small ghost" onclick="exportCsv()">CSV Export</button>
+    <button class="btn small ghost" onclick="exportVerified()">Verified Export (শুধু VALID)</button>
+    <button class="btn small ghost" onclick="exportBackup()">Backup Download</button>
+    <label class="btn small ghost" style="cursor:pointer">Backup ফেরত আনুন<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>
+  </div><div id="crmTable" style="margin-top:12px"></div></div>`;
+  renderCrmTable();
+};
+function renderCrmTable() {
+  const el = $('#crmTable'); if (!el) return;
+  const q = ($('#crmSearch')?.value || '').toLowerCase(), f = $('#crmFilter')?.value || '';
+  const inTab = crmTabFilter(crmTab);
+  const rows = S.leads.filter(l => inTab(l) && (!f || l.status === f) && (!q || ((l.name || '') + ' ' + (l.email || '')).toLowerCase().includes(q)));
+  el.innerHTML = rows.length ? `<div style="overflow:auto"><table><tr><th>Business</th><th>Email</th><th>Status</th><th>Follow-up</th><th>Note</th><th></th></tr>
+  ${rows.map(l => `<tr><td><b>${esc(l.name)}</b><br><span class="small">${esc(l.city || '')}${l.city && l.country ? ', ' : ''}${esc(l.country || '')} · Authenticity ${l.authenticity?.score ?? '-'}</span></td>
+    <td>${esc(l.email || '—')}<br>${l.emailStatus ? statusBadge(l.emailStatus) : '<span class="small">not verified</span>'}</td>
+    <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+    <td class="small">${l.nextFollowUp ? esc(l.nextFollowUp) : '—'}</td>
+    <td><input value="${esc(l.notes || '')}" placeholder="note" style="margin:0;min-width:130px" onchange="setNote('${l.id}',this.value)"></td>
+    <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
+    : '<p class="small">এই category-তে কোনো lead নেই।</p>';
 }
 
 function setStatus(id, st) {
@@ -409,10 +519,10 @@ function setStatus(id, st) {
   l.status = st;
   if (['Replied','Converted','Not Interested','Lost'].includes(st)) l.nextFollowUp = '';
   if (st === 'Converted') toast('🎉 অভিনন্দন! নতুন client হয়েছে।');
-  save(); renderCrmTable();
+  save(); if (current === 'crm') RENDER.crm();
 }
 function setNote(id, v) { const l = S.leads.find(x => x.id === id); if (l) { l.notes = v; save(); } }
-function deleteLead(id) { if (confirm('এই lead মুছে ফেলবেন?')) { S.leads = S.leads.filter(l => l.id !== id); save(); renderCrmTable(); } }
+function deleteLead(id) { if (confirm('এই lead মুছে ফেলবেন?')) { S.leads = S.leads.filter(l => l.id !== id); save(); if (current === 'crm') RENDER.crm(); } }
 function download(name, text, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();

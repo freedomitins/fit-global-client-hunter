@@ -7,6 +7,17 @@
    emails, notes in inputs) is never touched. */
 (function () {
   var DICT = {
+    /* CRM tabs / dashboard cards */
+    'সব Lead': 'All Leads',
+    'নতুন Lead': 'New Leads',
+    'পাঠানো হয়েছে': 'Sent',
+    'Follow-up': 'Follow-up',
+    'Client হয়েছে': 'Became Clients',
+    'এই category-তে কোনো lead নেই।': 'No leads in this category.',
+    'যেকোনো card-এ click করলেই সেই lead-গুলো দেখা যাবে।': 'Click any card to see those leads.',
+    'সব সংখ্যা আপনার আসল data থেকে — কোনো বানানো হিসাব নেই। যেকোনো card-এ click করলেই সেই lead-গুলো দেখা যাবে।': 'Every number comes from your real data — no made-up figures. Click any card to see those leads.',
+    'not verified': 'not verified',
+    '✅ Strict Send Gate pass — এই lead-কে পাঠানো নিরাপদ।': '✅ Strict Send Gate passed — safe to send to this lead.',
     /* CRM send mail */
     /* profile setup / automated signature */
     'আপনার Profile সাজান': 'Set Up Your Profile',
