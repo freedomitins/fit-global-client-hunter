@@ -706,6 +706,21 @@ RENDER.crm = () => {
   </div><div id="crmTable" style="margin-top:12px"></div></div>`;
   renderCrmTable();
 };
+
+function leadStatusBadge(l) {
+  const st = l.status || 'New';
+  const cls = st === 'Converted' ? 'b-ok'
+    : ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation'].includes(st) ? 'b-info'
+    : st === 'Contacted' ? 'b-warn'
+    : ['Not Interested','Lost'].includes(st) ? 'b-err'
+    : 'b-grey';
+  const active = (st === 'Contacted' || (l.followStage >= 1 && l.nextFollowUp)) && !['Replied','Converted','Not Interested','Lost'].includes(st);
+  const quick = active ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+    <a href="#" class="small" onclick="setStatus('${l.id}','Replied');return false">Reply এসেছে</a>
+    <a href="#" class="small" onclick="setStatus('${l.id}','Converted');return false">Client হয়েছে</a>
+    <a href="#" class="small" onclick="setStatus('${l.id}','Not Interested');return false">আগ্রহী নয়</a></div>` : '';
+  return badge(st, cls) + contactBadges(l) + quick;
+}
 function renderCrmTable() {
   const el = $('#crmTable'); if (!el) return;
   const q = ($('#crmSearch')?.value || '').toLowerCase(), f = $('#crmFilter')?.value || '';
@@ -714,7 +729,7 @@ function renderCrmTable() {
   el.innerHTML = rows.length ? `<div style="overflow:auto"><table><tr><th>Business</th><th>Email</th><th>Status</th><th>Follow-up</th><th>Note</th><th></th></tr>
   ${rows.map(l => `<tr><td><b>${esc(l.name)}</b><br><span class="small">${esc(l.city || '')}${l.city && l.country ? ', ' : ''}${esc(l.country || '')} · Authenticity ${l.authenticity?.score ?? '-'}</span></td>
     <td>${esc(l.email || '—')}<br>${l.emailStatus ? statusBadge(l.emailStatus) : '<span class="small">not verified</span>'}${hasWhatsApp(l) ? `<br><span class="waNum">WhatsApp: ${esc(l.whatsapp)}</span>` : ''}</td>
-    <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select>${contactBadges(l)}</td>
+    <td>${leadStatusBadge(l)}</td>
     <td class="small">${l.nextFollowUp ? esc(l.nextFollowUp) : '—'}</td>
     <td><input value="${esc(l.notes || '')}" placeholder="note" style="margin:0;min-width:130px" onchange="setNote('${l.id}',this.value)"></td>
     <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}${hasWhatsApp(l) ? `<button class="btn small wa" onclick="openWhatsApp('${l.id}')">WhatsApp Message</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
