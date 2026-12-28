@@ -55,8 +55,22 @@ export default async function handler(req, res) {
   const lat = Number(geo.lat), lon = Number(geo.lon);
   const radius = 15000;
   const tag = CATEGORY_TAGS[category];
-  const filter = keyword ? `["name"~"${keyword}",i]` : (tag || '["office"]');
-  const query = `[out:json][timeout:25];(node${filter}["name"](around:${radius},${lat},${lon});way${filter}["name"](around:${radius},${lat},${lon}););out center tags 300;`;
+  let query;
+  if (keyword) {
+    const filter = `["name"~"${keyword}",i]`;
+    query = `[out:json][timeout:25];(node${filter}["name"](around:${radius},${lat},${lon});way${filter}["name"](around:${radius},${lat},${lon}););out center tags 300;`;
+  } else if (tag) {
+    query = `[out:json][timeout:25];(node${tag}["name"](around:${radius},${lat},${lon});way${tag}["name"](around:${radius},${lat},${lon}););out center tags 300;`;
+  } else {
+    // Custom category: match business names containing the core words
+    const generic = new Set(['companies','company','agencies','agency','firms','firm','businesses','business','services','service','the','and','&']);
+    const core = category.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w && !generic.has(w));
+    const pattern = (core.length ? core : [category.toLowerCase()]).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    diagnostics.push(`Custom category search: businesses with name matching "${pattern}"`);
+    const keys = ['office','shop','amenity','craft','healthcare','tourism'];
+    const parts = keys.flatMap(k => [`node["${k}"]["name"~"${pattern}",i](around:${radius},${lat},${lon});`, `way["${k}"]["name"~"${pattern}",i](around:${radius},${lat},${lon});`]).join('');
+    query = `[out:json][timeout:25];(${parts});out center tags 300;`;
+  }
 
   let elements = null;
   for (const mirror of MIRRORS) {
