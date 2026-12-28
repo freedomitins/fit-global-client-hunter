@@ -31,6 +31,26 @@ function authenticity(b) {
   return { score: Math.min(100, s), reasons, status: s >= 75 ? 'Verified Business' : s >= 55 ? 'Partially Verified' : 'Needs Review' };
 }
 
+// Explicit WhatsApp links published on the business's own website only.
+// Never guessed from a plain phone number or text on the page.
+export function extractWhatsApp(html) {
+  const text = String(html || '').replace(/&amp;/gi, '&');
+  const patterns = [
+    /(?:https?:\/\/)?(?:www\.)?wa\.me\/(\+?[\d\s().-]{7,20})/gi,
+    /(?:https?:\/\/)?(?:api|web)\.whatsapp\.com\/send\?[^"'\s<>]*?phone=(\+?[\d\s().-]{7,20})/gi,
+    /whatsapp:\/\/send\?[^"'\s<>]*?phone=(\+?[\d\s().-]{7,20})/gi
+  ];
+  for (const re of patterns) {
+    let m;
+    while ((m = re.exec(text))) {
+      let digits = m[1].replace(/\D/g, '');
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.length >= 10 && digits.length <= 15) return '+' + digits;
+    }
+  }
+  return '';
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'POST only' });
   const body = await readBody(req);
@@ -101,32 +121,44 @@ export default async function handler(req, res) {
       name, category, city, country,
       address: [t['addr:housenumber'], t['addr:street'], t['addr:city'], t['addr:postcode']].filter(Boolean).join(' '),
       website, phone: t['contact:phone'] || t.phone || '', whatsapp,
+      whatsappSource: whatsapp ? 'OpenStreetMap directory tag' : '',
       email: isEmail(email) ? email : '', emailSource: isEmail(email) ? 'OpenStreetMap directory tag' : '', emailConfidence: isEmail(email) ? 'Trusted Business Directory' : '',
       source: 'OpenStreetMap', sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
       collectedAt: new Date().toISOString()
     });
   }
 
-  // 2) Enrich websites for published emails until limit of contactable is filled
+  // 2) Enrich official websites for published emails AND explicit WhatsApp
+  // links. Non-contactable businesses first (so WhatsApp-only leads are kept),
+  // then contactable ones missing a channel (so both email + WhatsApp show).
   const contactable = b => Boolean(b.email || b.whatsapp);
-  if (contactableOnly) {
-    const need = () => pool.filter(contactable).length < limit;
-    const candidates = pool.filter(b => !contactable(b) && b.website).slice(0, 30);
-    let enriched = 0;
-    for (let i = 0; i < candidates.length && need(); i += 5) {
-      await Promise.all(candidates.slice(i, i + 5).map(async b => {
+  {
+    const candidates = pool
+      .filter(b => b.website && (!b.email || !b.whatsapp))
+      .sort((a, b) => (contactable(a) - contactable(b)))
+      .slice(0, 30);
+    let enrichedEmails = 0, enrichedWhatsApp = 0;
+    const deadline = Date.now() + 40000;
+    for (let i = 0; i < candidates.length && Date.now() < deadline; i += 6) {
+      await Promise.all(candidates.slice(i, i + 6).map(async b => {
         try {
           const home = await safeFetchText(b.website.startsWith('http') ? b.website : 'https://' + b.website, { ms: 7000 });
-          let found = extractEmails(home.text);
-          let src = home.url;
-          if (!found.length) {
-            try { const c = await safeFetchText(new URL('/contact', home.url).toString(), { ms: 6000 }); found = extractEmails(c.text); src = c.url; } catch {}
+          let emails = extractEmails(home.text);
+          let wa = extractWhatsApp(home.text);
+          let emailSrc = home.url, waSrc = home.url;
+          if ((!emails.length && !b.email) || (!wa && !b.whatsapp)) {
+            try {
+              const c = await safeFetchText(new URL('/contact', home.url).toString(), { ms: 6000 });
+              if (!emails.length) { emails = extractEmails(c.text); emailSrc = c.url; }
+              if (!wa) { wa = extractWhatsApp(c.text); waSrc = c.url; }
+            } catch {}
           }
-          if (found.length) { b.email = found[0].email; b.emailSource = src; b.emailConfidence = 'Official Website Source'; b.emailCategory = emailCategory(b.email); enriched++; }
+          if (!b.email && emails.length) { b.email = emails[0].email; b.emailSource = emailSrc; b.emailConfidence = 'Official Website Source'; b.emailCategory = emailCategory(b.email); enrichedEmails++; }
+          if (!b.whatsapp && wa) { b.whatsapp = wa; b.whatsappSource = waSrc; enrichedWhatsApp++; }
         } catch {}
       }));
     }
-    diagnostics.push(`Website enrichment: checked official websites, found ${enriched} published emails`);
+    diagnostics.push(`Website enrichment: checked official websites, found ${enrichedEmails} published emails and ${enrichedWhatsApp} WhatsApp links`);
   }
 
   pool.sort((a, b) => (contactable(b) - contactable(a)) || ((b.website ? 1 : 0) - (a.website ? 1 : 0)));
