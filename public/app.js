@@ -122,7 +122,7 @@ RENDER.dashboard = () => {
   const count = f => L.filter(f).length;
   const due = L.filter(l => l.nextFollowUp && l.nextFollowUp <= today() && !['Replied','Converted','Not Interested','Lost'].includes(l.status)).length;
   const stats = [
-    ['মোট Lead', L.length, "goCrm('all')"], ['Emailসহ Lead', count(l => l.email), "goCrm('email')"], ['VALID Email', count(l => l.emailStatus === 'VALID'), "goCrm('valid')"],
+    ['মোট Lead', L.length, "goCrm('all')"], ['Emailসহ Lead', count(l => l.email), "goCrm('email')"], ['WhatsAppসহ Lead', count(l => (l.whatsapp || '').trim()), "goCrm('whatsapp')"], ['VALID Email', count(l => l.emailStatus === 'VALID'), "goCrm('valid')"],
     ['Contacted', count(l => ['Contacted','Replied','Interested','Converted'].includes(l.status)), "goCrm('sent')"],
     ['Reply পেয়েছেন', count(l => ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation','Converted'].includes(l.status)), "goCrm('replied')"],
     ['Client হয়েছেন 🎉', count(l => l.status === 'Converted'), "goCrm('converted')"], ['Follow-up বাকি আজ', due, "goCrm('followup')"], ['Draft তৈরি', S.drafts.length, "go('writer')"]
@@ -272,9 +272,10 @@ function profileComplete() {
   const s = S.settings;
   return Boolean((s.name || '').trim() && (s.email || '').trim() && (s.title || '').trim());
 }
-let pendingComposeLeadId = null;
-function openProfileSetup(afterLeadId) {
+let pendingComposeLeadId = null, pendingWhatsAppLeadId = null;
+function openProfileSetup(afterLeadId, afterWhatsAppLeadId) {
   pendingComposeLeadId = afterLeadId || null;
+  pendingWhatsAppLeadId = afterWhatsAppLeadId || null;
   const s = S.settings;
   document.getElementById('profileModal')?.remove();
   const ov = document.createElement('div');
@@ -299,18 +300,19 @@ function openProfileSetup(afterLeadId) {
 function closeProfileSetup() {
   document.getElementById('profileModal')?.remove();
   try { sessionStorage.setItem('fgh_profile_skip', '1'); } catch {}
-  pendingComposeLeadId = null;
+  pendingComposeLeadId = null; pendingWhatsAppLeadId = null;
 }
 function saveProfile() {
   const name = $('#pName').value.trim(), email = $('#pEmail').value.trim(), title = $('#pTitle').value.trim();
   if (!name || !email || !title) { toast('নাম, email ও professional title দিন'); return; }
   S.settings = { ...S.settings, name, email, title, institution: $('#pInst').value.trim(), website: $('#pWeb').value.trim() };
   save();
-  const leadId = pendingComposeLeadId;
+  const leadId = pendingComposeLeadId, waLeadId = pendingWhatsAppLeadId;
   document.getElementById('profileModal')?.remove();
-  pendingComposeLeadId = null;
+  pendingComposeLeadId = null; pendingWhatsAppLeadId = null;
   toast('Profile save হয়েছে — signature automatic বসবে');
-  if (leadId) openCompose(leadId);
+  if (waLeadId) openWhatsApp(waLeadId);
+  else if (leadId) openCompose(leadId);
   else if (current === 'settings') go('settings');
 }
 function draftFor(lead, service) {
@@ -463,6 +465,106 @@ function confirmComposeSent() {
   if (current === 'crm') RENDER.crm();
 }
 
+
+/* ---- WhatsApp leads: explicit WhatsApp number only (phone is NOT WhatsApp) ---- */
+let waLeadId = null, waEdited = false;
+const hasWhatsApp = l => Boolean((l.whatsapp || '').trim());
+function waDigits(num) {
+  let d = String(num || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  return d;
+}
+function waMessageType(lead) {
+  if (!(lead.website || '').trim()) return 'new';
+  if (lead.scan?.issues?.length) return 'redesign';
+  return 'maintenance';
+}
+function waAutoNote(type) {
+  if (type === 'redesign') return 'Automatic বাছা হয়েছে: website scan-এ আসল সমস্যা পাওয়া গেছে, তাই Redesign message।';
+  if (type === 'new') return 'Automatic বাছা হয়েছে: এই business-এর website পাওয়া যায়নি, তাই New Website offer message।';
+  return 'Automatic বাছা হয়েছে: website আছে, scan-এ redesign সমস্যা পাওয়া যায়নি, তাই Maintenance message।';
+}
+function waMessage(lead, type) {
+  const s = S.settings;
+  const me = (s.name || '').trim();
+  const intro = me ? `I'm ${me}, a web designer, developer and WordPress expert.` : `I'm a web designer, developer and WordPress expert.`;
+  const sign = '\n\n— ' + [me, (s.title || '').trim(), (s.institution || '').trim()].filter(Boolean).join(', ');
+  const issue = lead.scan?.issues?.[0];
+  if (type === 'redesign') {
+    const obs = issue
+      ? `I was looking at your website and noticed ${issue.issue.toLowerCase()} (${issue.evidence}). Small things like this can quietly cost enquiries.`
+      : `I had a look at your website and I believe a focused redesign could help ${lead.name} get more enquiries.`;
+    return `Hello ${lead.name} team,\n\n${intro} ${obs}\n\nI can redesign and improve your WordPress website — cleaner design, faster loading, and pages that turn visitors into enquiries. I can show you exactly what I would change first, with no obligation.\n\nWould you like me to send a short summary of the improvements?` + sign;
+  }
+  if (type === 'new') {
+    return `Hello ${lead.name} team,\n\n${intro} I came across ${lead.name}${lead.city ? ' in ' + lead.city : ''}, but I could not find a website for you online.\n\nA professional website helps customers find you, trust you, and enquire directly. I build complete WordPress websites — design, pages, contact forms and WhatsApp button included — at a fair price.\n\nWould you like me to share a simple plan and price for ${lead.name}?` + sign;
+  }
+  return `Hello ${lead.name} team,\n\n${intro} I came across ${lead.name}${lead.city ? ' in ' + lead.city : ''} and saw your website is already online.\n\nI help businesses keep their WordPress websites fast, secure and up to date — updates, backups, speed checks and small fixes handled for you, so you can focus on your customers.\n\nWould you like a free quick check of your website's health?` + sign;
+}
+function openWhatsApp(leadId) {
+  const lead = S.leads.find(l => l.id === leadId); if (!lead || !hasWhatsApp(lead)) return;
+  if (!profileComplete()) { openProfileSetup(null, leadId); return; }
+  waLeadId = leadId; waEdited = false;
+  closeWhatsApp();
+  const type = waMessageType(lead);
+  const digits = waDigits(lead.whatsapp);
+  const numberWarn = digits.length < 10 || digits.length > 15 || !String(lead.whatsapp).trim().startsWith('+');
+  const ov = document.createElement('div');
+  ov.className = 'modalOverlay'; ov.id = 'whatsappModal';
+  ov.innerHTML = `<div class="modalPanel" role="dialog" aria-modal="true">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">💬 WhatsApp Message</h2>
+    <button class="btn small ghost" onclick="closeWhatsApp()">বন্ধ করুন</button></div>
+    <p class="small"><b>${esc(lead.name)}</b>${lead.city ? ' · ' + esc(lead.city) : ''}${lead.category ? ' · ' + esc(lead.category) : ''}</p>
+    <label>কার কাছে (To)</label><input id="waTo" value="${esc(lead.whatsapp)}" readonly>
+    ${numberWarn ? '<div class="note" style="margin-bottom:12px">সতর্কতা: এই number-এ country code নাও থাকতে পারে। পাঠানোর আগে number-টি যাচাই করুন — country code ছাড়া WhatsApp খুলবে না।</div>' : ''}
+    <label>Message-এর ধরন</label><select id="waType" onchange="waTypeChanged()">
+      <option value="redesign" ${type === 'redesign' ? 'selected' : ''}>Redesign — website সমস্যা ঠিক করা</option>
+      <option value="maintenance" ${type === 'maintenance' ? 'selected' : ''}>Maintenance — website যত্ন ও update</option>
+      <option value="new" ${type === 'new' ? 'selected' : ''}>New Website — নতুন website-এর offer</option>
+    </select>
+    <p class="small" id="waAutoNote">${waAutoNote(type)}</p>
+    <label>Message (নিজের মতো বদলাতে পারবেন)</label><textarea id="waBody" oninput="waEdited=true">${esc(waMessage(lead, type))}</textarea>
+    <div class="row">
+      <button class="btn wa" onclick="sendViaWhatsApp()">WhatsApp-এ পাঠান</button>
+      <button class="btn ghost" onclick="copyText(document.getElementById('waBody').value)">Copy করুন</button>
+      <button class="btn ghost" onclick="waRegenerate()">আবার তৈরি করুন</button>
+    </div>
+    <p class="small">WhatsApp খুলবে আপনার নিজের account-এ — সেখানে দেখে নিয়ে নিজে Send চাপবেন। কোনো silent বা bulk sending হয় না।</p>
+    <div id="waConfirm" style="display:none" class="good">
+      <p style="margin:0 0 10px">WhatsApp-এ Send চাপা হয়ে গেলে এখানে confirm করুন — lead-টি automatic Follow-up-এ চলে যাবে (${Number(S.settings.follow1) || 5} দিন পর প্রথম follow-up)।</p>
+      <button class="btn teal" onclick="confirmWhatsAppSent()">পাঠানো হয়েছে — Follow-up-এ রাখুন</button>
+    </div>
+  </div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) closeWhatsApp(); });
+  document.body.appendChild(ov);
+}
+function closeWhatsApp() { document.getElementById('whatsappModal')?.remove(); }
+function waTypeChanged() {
+  const lead = S.leads.find(l => l.id === waLeadId); if (!lead) return;
+  const type = $('#waType').value;
+  document.getElementById('waAutoNote').textContent = waAutoNote(type);
+  if (!waEdited) $('#waBody').value = waMessage(lead, type);
+}
+function waRegenerate() {
+  const lead = S.leads.find(l => l.id === waLeadId); if (!lead) return;
+  $('#waBody').value = waMessage(lead, $('#waType').value);
+  waEdited = false; toast('Message আবার তৈরি হয়েছে');
+}
+function waUrl(number, message) {
+  return 'https://wa.me/' + waDigits(number) + '?text=' + encodeURIComponent(message);
+}
+function sendViaWhatsApp() {
+  const lead = S.leads.find(l => l.id === waLeadId); if (!lead || !hasWhatsApp(lead)) return;
+  window.open(waUrl(lead.whatsapp, $('#waBody').value), '_blank');
+  document.getElementById('waConfirm').style.display = 'block';
+}
+function confirmWhatsAppSent() {
+  if (!waLeadId) return;
+  markSent(waLeadId);
+  closeWhatsApp();
+  if (current === 'crm') RENDER.crm();
+}
+
 /* ---- Smart CRM (restored) with category tabs ---- */
 let crmTab = 'all';
 const CRM_TABS = [
@@ -473,7 +575,8 @@ const CRM_TABS = [
   ['replied', 'Reply এসেছে', l => ['Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation'].includes(l.status)],
   ['converted', 'Client হয়েছে', l => l.status === 'Converted'],
   ['email', 'Emailসহ Lead', l => Boolean(l.email)],
-  ['valid', 'VALID Email', l => l.emailStatus === 'VALID']
+  ['valid', 'VALID Email', l => l.emailStatus === 'VALID'],
+  ['whatsapp', 'WhatsAppসহ Lead', l => hasWhatsApp(l)]
 ];
 const CRM_MAIN_TABS = ['all','new','sent','followup','replied','converted'];
 function crmTabFilter(tab) { return (CRM_TABS.find(t => t[0] === tab) || CRM_TABS[0])[2]; }
@@ -490,7 +593,7 @@ RENDER.crm = () => {
     return `<button class="btn small ${crmTab === id ? '' : 'ghost'}" onclick="setCrmTab('${id}')">${t[1]} <span class="badge ${crmTab === id ? 'b-info' : 'b-grey'}">${counts[id]}</span></button>`;
   }).join('')}</div>
   <div class="card"><div class="row">
-    <input id="crmSearch" placeholder="নাম/email খুঁজুন" style="max-width:280px;margin:0" oninput="renderCrmTable()">
+    <input id="crmSearch" placeholder="নাম/email/WhatsApp খুঁজুন" style="max-width:280px;margin:0" oninput="renderCrmTable()">
     <select id="crmFilter" style="max-width:220px;margin:0" onchange="renderCrmTable()"><option value="">সব status</option>${STATUSES.map(s => `<option>${s}</option>`).join('')}</select>
     <button class="btn small ghost" onclick="exportCsv()">CSV Export</button>
     <button class="btn small ghost" onclick="exportVerified()">Verified Export (শুধু VALID)</button>
@@ -503,15 +606,17 @@ function renderCrmTable() {
   const el = $('#crmTable'); if (!el) return;
   const q = ($('#crmSearch')?.value || '').toLowerCase(), f = $('#crmFilter')?.value || '';
   const inTab = crmTabFilter(crmTab);
-  const rows = S.leads.filter(l => inTab(l) && (!f || l.status === f) && (!q || ((l.name || '') + ' ' + (l.email || '')).toLowerCase().includes(q)));
+  const rows = S.leads.filter(l => inTab(l) && (!f || l.status === f) && (!q || ((l.name || '') + ' ' + (l.email || '') + ' ' + (l.whatsapp || '')).toLowerCase().includes(q)));
   el.innerHTML = rows.length ? `<div style="overflow:auto"><table><tr><th>Business</th><th>Email</th><th>Status</th><th>Follow-up</th><th>Note</th><th></th></tr>
   ${rows.map(l => `<tr><td><b>${esc(l.name)}</b><br><span class="small">${esc(l.city || '')}${l.city && l.country ? ', ' : ''}${esc(l.country || '')} · Authenticity ${l.authenticity?.score ?? '-'}</span></td>
-    <td>${esc(l.email || '—')}<br>${l.emailStatus ? statusBadge(l.emailStatus) : '<span class="small">not verified</span>'}</td>
+    <td>${esc(l.email || '—')}<br>${l.emailStatus ? statusBadge(l.emailStatus) : '<span class="small">not verified</span>'}${hasWhatsApp(l) ? `<br><span class="waNum">WhatsApp: ${esc(l.whatsapp)}</span>` : ''}</td>
     <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
     <td class="small">${l.nextFollowUp ? esc(l.nextFollowUp) : '—'}</td>
     <td><input value="${esc(l.notes || '')}" placeholder="note" style="margin:0;min-width:130px" onchange="setNote('${l.id}',this.value)"></td>
-    <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
-    : '<p class="small">এই category-তে কোনো lead নেই।</p>';
+    <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}${hasWhatsApp(l) ? `<button class="btn small wa" onclick="openWhatsApp('${l.id}')">WhatsApp Message</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
+    : (crmTab === 'whatsapp'
+      ? '<p class="small">WhatsAppসহ কোনো lead এখনো নেই। শুধু নিশ্চিত WhatsApp number পাওয়া lead-ই এখানে আসবে — Phone মানেই WhatsApp নয়।</p>'
+      : '<p class="small">এই category-তে কোনো lead নেই।</p>');
 }
 
 function setStatus(id, st) {
