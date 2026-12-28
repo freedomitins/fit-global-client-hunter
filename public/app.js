@@ -514,12 +514,13 @@ RENDER.integrations = () => {
   <p class="sub">যা যুক্ত আছে তাই বলা হবে, যা নেই তাও সৎভাবে। কোনো fake "Connected" নয়।</p>
   <div class="card"><h3>OpenStreetMap ${badge('Active — public source', 'b-ok')}</h3>
   <p class="small">Lead Finder এই আসল public source থেকেই business আনে। কোনো key লাগে না।</p></div>
-  <div class="card"><h3>ZeroBounce ${badge('Recommended primary — not connected yet', 'b-warn')}</h3>
-  <p class="small">যোগ করলে email যাচাইয়ে আসল <b>VALID/INVALID</b> পাওয়া যাবে এবং Strict Send Gate পুরোপুরি কাজ করবে।<br>
+  <div class="card"><h3>ZeroBounce <span id="zbBadge">${badge('Checking…', 'b-grey')}</span></h3>
+  <p class="small">Email যাচাইয়ে আসল <b>VALID/INVALID</b> পাওয়া যায় এবং Strict Send Gate পুরোপুরি কাজ করে।<br>
   যোগ করার নিয়ম: Vercel project → <b>Settings → Environment Variables</b> → নাম <code>ZEROBOUNCE_API_KEY</code>, value-তে আপনার key → Save → <b>Redeploy</b>। Key কখনো GitHub-এ বা chat-এ দেবেন না।</p></div>
   <div class="card"><h3>NeverBounce ${badge('Optional second opinion — not connected', 'b-grey')}</h3>
   <p class="small">High-value lead-এর দ্বিতীয় যাচাইয়ের জন্য রাখা। এখন দরকার নেই।</p></div>
   ${['Google Places','Google PageSpeed Insights','Hunter','Snov.io','OpenAI','Gmail'].map(n => `<div class="card"><h3>${n} ${badge('Not connected', 'b-grey')}</h3><p class="small">এখন যুক্ত নয়। দরকার হলে পরে যোগ করা যাবে; এখনকার কাজ এগুলো ছাড়াই চলবে।</p></div>`).join('')}`;
+  fetch('/api/health').then(r=>r.json()).then(h=>{const el=document.getElementById('zbBadge');if(el)el.innerHTML=h.zerobounceConfigured?badge('Connected — live verification','b-ok'):badge('Not connected','b-warn');}).catch(()=>{});
 };
 
 RENDER.settings = () => {
