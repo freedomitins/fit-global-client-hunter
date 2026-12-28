@@ -38,8 +38,8 @@ async function verifyOne(raw) {
   const { exists, mx } = await mxCheck(domain);
   if (exists === false) return { ...base, status: 'INVALID', reason: 'Domain does not exist (NXDOMAIN).' };
   if (exists && mx.length === 0) return { ...base, status: 'INVALID', reason: 'Domain has no MX mail records.' };
-  if (FREE_MAIL.has(domain)) return { ...base, status: 'RISKY', reason: 'Free-mail domain (e.g. Gmail). Not a verified business mailbox; mailbox not confirmed without a verification provider.' };
-  return { ...base, status: 'UNKNOWN', reason: 'Syntax OK and domain MX found, but mailbox is NOT confirmed. Connect ZeroBounce (ZEROBOUNCE_API_KEY) for true VALID/INVALID. MX is a domain check, not mailbox proof.', mxFound: mx.length > 0, providerNote: zb?.providerError ? `ZeroBounce error: ${zb.providerError}` : undefined };
+  if (FREE_MAIL.has(domain)) return { ...base, status: 'RISKY', reason: 'Free-mail domain (e.g. Gmail). Not a verified business mailbox.' };
+  return { ...base, status: 'UNKNOWN', reason: process.env.ZEROBOUNCE_API_KEY ? 'ZeroBounce could not confirm this mailbox (provider returned no verdict, or credits may be exhausted). Treat as UNKNOWN — do not send.' : 'Syntax OK and domain MX found, but mailbox is NOT confirmed. Connect ZeroBounce (ZEROBOUNCE_API_KEY) for true VALID/INVALID. MX is a domain check, not mailbox proof.', mxFound: mx.length > 0, providerNote: zb?.providerError ? `ZeroBounce error: ${zb.providerError}` : undefined };
 }
 
 export default async function handler(req, res) {
