@@ -938,7 +938,7 @@ RENDER.integrations = () => {
   $('#view').innerHTML = `<h1>API Integrations</h1>
   <p class="sub">যা যুক্ত আছে তাই বলা হবে, যা নেই তাও সৎভাবে। কোনো fake "Connected" নয়।</p>
   <div class="card"><h3>OpenStreetMap ${badge('Active — public source', 'b-ok')}</h3>
-  <p class="small">Lead Finder এই আসল public source থেকেই business আনে। কোনো key লাগে না।</p></div>
+  <p class="small">Lead Finder এই আসল public source থেকেই business আনে। কোনো key লাগে না।<br>Business data: OpenStreetMap (© OpenStreetMap contributors)</p></div>
   <div class="card"><h3>ZeroBounce <span id="zbBadge">${badge('Checking…', 'b-grey')}</span></h3>
   <p class="small">Email যাচাইয়ে আসল <b>VALID/INVALID</b> পাওয়া যায় এবং Strict Send Gate পুরোপুরি কাজ করে।<br>
   যোগ করার নিয়ম: Vercel project → <b>Settings → Environment Variables</b> → নাম <code>ZEROBOUNCE_API_KEY</code>, value-তে আপনার key → Save → <b>Redeploy</b>। Key কখনো GitHub-এ বা chat-এ দেবেন না।</p></div>
