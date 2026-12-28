@@ -13,7 +13,7 @@ const DEFAULTS = {
 let S;
 try { S = { ...structuredClone(DEFAULTS), ...JSON.parse(localStorage.getItem('fgh_v1') || '{}') }; S.settings = { ...DEFAULTS.settings, ...(S.settings || {}) }; S.settings.finder = { ...DEFAULTS.settings.finder, ...((S.settings||{}).finder || {}) }; }
 catch { S = structuredClone(DEFAULTS); }
-const save = () => localStorage.setItem('fgh_v1', JSON.stringify(S));
+const save = () => { localStorage.setItem('fgh_v1', JSON.stringify(S)); updateWaNavCount(); };
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3400); }
 async function api(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -122,6 +122,7 @@ finder:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 
 scanner:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
 verify:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/><path d="m16 19 2 2 4-4"/>',
 writer:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+whatsapp:'<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 8.8c.3 2.4 2.8 4.9 5.2 5.2l1.3-1.3 2.2.9c-.2 1.3-1.2 2.1-2.5 2-4.3-.5-7.2-3.4-7.7-7.7-.1-1.3.7-2.3 2-2.5l.9 2.2L9 8.8Z"/>',
 crm:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 15.2c2.4.3 4 1.9 4.5 4.3"/>',
 followups:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
 academy:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/>',
@@ -139,15 +140,34 @@ const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const VIEWS = [
   ['home','Home'],['start','শুরু করুন এখানে'],['dashboard','Dashboard'],['finder','Global Lead Finder'],
   ['scanner','Website Scanner'],['verify','Email Verification'],['writer','AI Email Writer'],
-  ['crm','Smart CRM'],['followups','Follow-up Manager'],['academy','Academy'],['roadmap','90-Day Roadmap'],
+  ['crm','Smart CRM'],['whatsapp','WhatsApp Lead'],['followups','Follow-up Manager'],['academy','Academy'],['roadmap','90-Day Roadmap'],
   ['templates','Templates'],['calculator','Price Calculator'],['glossary','সহজ ভাষায়'],
   ['integrations','API Integrations'],['settings','Settings']
 ];
 let current = 'home';
-$('#nav').innerHTML = VIEWS.map(([id, label]) => `<button data-view="${id}" onclick="go('${id}')">${icon(id)}<span>${label}</span></button>`).join('');
+function waLeadCount() { return S.leads.filter(l => (l.whatsapp || '').trim()).length; }
+function updateWaNavCount() {
+  const el = document.getElementById('waNavCount');
+  if (el) el.textContent = waLeadCount();
+}
+function renderNav() {
+  $('#nav').innerHTML = VIEWS.map(([id, label]) => {
+    const action = id === 'crm' ? "goCrm('all')" : id === 'whatsapp' ? "goCrm('whatsapp')" : `go('${id}')`;
+    const count = id === 'whatsapp' ? `<span class="navCount" id="waNavCount">${waLeadCount()}</span>` : '';
+    return `<button data-view="${id}" onclick="${action}">${icon(id)}<span>${label}</span>${count}</button>`;
+  }).join('');
+}
+renderNav();
+function syncNavActive() {
+  // WhatsApp menu stays highlighted while the WhatsApp tab is open;
+  // Smart CRM is highlighted for every other CRM tab.
+  const activeId = current === 'crm' && crmTab === 'whatsapp' ? 'whatsapp' : current;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === activeId));
+  updateWaNavCount();
+}
 function go(id) {
   current = id;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  syncNavActive();
   document.getElementById('sidebar').classList.remove('open');
   RENDER[id]();
   window.scrollTo({ top: 0 });
@@ -685,13 +705,14 @@ const CRM_TABS = [
 const CRM_MAIN_TABS = ['all','new','sent','followup','replied','converted'];
 function crmTabFilter(tab) { return (CRM_TABS.find(t => t[0] === tab) || CRM_TABS[0])[2]; }
 function goCrm(tab) { crmTab = tab || 'all'; go('crm'); }
-function setCrmTab(tab) { crmTab = tab; RENDER.crm(); }
+function setCrmTab(tab) { crmTab = tab; syncNavActive(); RENDER.crm(); }
 RENDER.crm = () => {
   const counts = {};
   for (const [id, , f] of CRM_TABS) counts[id] = S.leads.filter(f).length;
   const tabIds = CRM_MAIN_TABS.includes(crmTab) ? CRM_MAIN_TABS : [...CRM_MAIN_TABS, crmTab];
-  $('#view').innerHTML = `<h1>Smart CRM</h1>
-  <p class="sub">সব lead, status, note আর হিসাব এক জায়গায়। Data আপনার browser-এ থাকে — মাঝে মাঝে Backup download করে রাখুন।</p>
+  const isWa = crmTab === 'whatsapp';
+  $('#view').innerHTML = `<h1>${isWa ? 'WhatsApp Lead' : 'Smart CRM'}</h1>
+  <p class="sub">${isWa ? 'শুধু নিশ্চিত WhatsApp number পাওয়া lead এখানে। WhatsApp Message বাটনে click করলেই অবস্থা অনুযায়ী message তৈরি হবে — website সমস্যা থাকলে Redesign, website না থাকলে New Website offer, সব ঠিক থাকলে Maintenance।' : 'সব lead, status, note আর হিসাব এক জায়গায়। Data আপনার browser-এ থাকে — মাঝে মাঝে Backup download করে রাখুন।'}</p>
   <div class="row" style="margin-bottom:12px">${tabIds.map(id => {
     const t = CRM_TABS.find(x => x[0] === id);
     return `<button class="btn small ${crmTab === id ? '' : 'ghost'}" onclick="setCrmTab('${id}')">${t[1]} <span class="badge ${crmTab === id ? 'b-info' : 'b-grey'}">${counts[id]}</span></button>`;
@@ -774,7 +795,7 @@ function exportVerified() {
 function exportBackup() { download('fgh-backup.json', JSON.stringify(S, null, 2), 'application/json'); }
 function importBackup(input) {
   const file = input.files[0]; if (!file) return;
-  file.text().then(t => { const j = JSON.parse(t); S = { ...structuredClone(DEFAULTS), ...j }; save(); toast('Backup ফেরত এসেছে'); go('crm'); }).catch(() => toast('Backup file ঠিক নেই'));
+  file.text().then(t => { const j = JSON.parse(t); S = { ...structuredClone(DEFAULTS), ...j }; save(); toast('Backup ফেরত এসেছে'); goCrm('all'); }).catch(() => toast('Backup file ঠিক নেই'));
 }
 
 RENDER.followups = () => {

@@ -41,6 +41,8 @@
     'Profile save হয়েছে — signature automatic বসবে': 'Profile saved — your signature will be added automatically',
     /* WhatsApp leads */
     'WhatsAppসহ Lead': 'Leads with WhatsApp',
+    'WhatsApp Lead': 'WhatsApp Leads',
+    'শুধু নিশ্চিত WhatsApp number পাওয়া lead এখানে। WhatsApp Message বাটনে click করলেই অবস্থা অনুযায়ী message তৈরি হবে — website সমস্যা থাকলে Redesign, website না থাকলে New Website offer, সব ঠিক থাকলে Maintenance।': 'Only leads with a confirmed WhatsApp number are here. Click WhatsApp Message and the message is created by condition — Redesign if the website has problems, a New Website offer if there is no website, Maintenance if all is well.',
     '✉ Email পাওয়া গেছে': '✉ Email Found',
   'আগ্রহী নয়': 'Not Interested',
     'WhatsApp পাওয়া গেছে': 'WhatsApp Found',
