@@ -41,6 +41,8 @@
     'Profile save হয়েছে — signature automatic বসবে': 'Profile saved — your signature will be added automatically',
     /* WhatsApp leads */
     'WhatsAppসহ Lead': 'Leads with WhatsApp',
+    '✉ Email পাওয়া গেছে': '✉ Email Found',
+    'WhatsApp পাওয়া গেছে': 'WhatsApp Found',
     'নাম/email/WhatsApp খুঁজুন': 'Search name/email/WhatsApp',
     'WhatsAppসহ কোনো lead এখনো নেই। শুধু নিশ্চিত WhatsApp number পাওয়া lead-ই এখানে আসবে — Phone মানেই WhatsApp নয়।': 'No leads with WhatsApp yet. Only leads with a confirmed WhatsApp number appear here — a phone number is not a WhatsApp number.',
     'Message-এর ধরন': 'Message type',

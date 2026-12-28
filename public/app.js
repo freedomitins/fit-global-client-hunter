@@ -261,7 +261,7 @@ async function runDiscover() {
       <div style="overflow:auto"><table><tr><th>Business</th><th>যোগাযোগ</th><th>Authenticity</th><th></th></tr>
       ${j.businesses.map((b, i) => `<tr><td><b>${esc(b.name)}</b><br><span class="small">${esc(b.category)} · ${esc(b.city)}, ${esc(b.country)}${b.address ? '<br>' + esc(b.address) : ''}</span>
         ${b.website ? `<br><a href="${esc(b.website.startsWith('http') ? b.website : 'https://' + b.website)}" target="_blank" rel="noopener">${esc(b.website)}</a>` : ''}</td>
-        <td>${b.email ? `✉️ ${esc(b.email)}<br><span class="small">Source: ${esc(b.emailSource || '')}</span>` : ''}${b.whatsapp ? `<br>WhatsApp: ${esc(b.whatsapp)}` : ''}${b.phone ? `<br><span class="small">Phone: ${esc(b.phone)}</span>` : ''}</td>
+        <td>${b.email ? `✉️ ${esc(b.email)}<br><span class="small">Source: ${esc(b.emailSource || '')}</span>` : ''}${b.whatsapp ? `${b.email ? '<br>' : ''}<span class="waNum">WhatsApp: ${esc(b.whatsapp)}</span><br><span class="small">Source: ${esc(b.whatsappSource || '')}</span>` : ''}${b.phone ? `<br><span class="small">Phone: ${esc(b.phone)}</span>` : ''}${contactBadges(b)}</td>
         <td>${badge(b.authenticity.score + ' · ' + b.authenticity.status, b.authenticity.score >= 75 ? 'b-ok' : 'b-warn')}</td>
         <td><button class="btn small" onclick="saveLead(${i})">Save</button></td></tr>`).join('')}
       </table></div></div>` : '<div class="card">এই search-এ contactable lead পাওয়া যায়নি। অন্য শহর/category চেষ্টা করুন — সংখ্যা বাড়াতে ভুয়া lead দেওয়া হয় না।</div>';
@@ -270,7 +270,7 @@ async function runDiscover() {
 }
 function saveLead(i) {
   const b = lastResults[i]; if (!b) return;
-  const key = (b.name + '|' + (b.email || b.website)).toLowerCase();
+  const key = (b.name + '|' + (b.email || b.whatsapp || b.website)).toLowerCase();
   if (S.leads.some(l => l.key === key)) return toast('এই lead আগেই CRM-এ আছে');
   S.leads.unshift({ id: uid(), key, ...b, status: b.email ? 'Email Found' : 'New', emailStatus: '', notes: '', tags: '', createdAt: today(), sentAt: '', nextFollowUp: '', followStage: 0, scan: null });
   save(); toast('CRM-এ save হয়েছে: ' + b.name);
@@ -567,6 +567,12 @@ function confirmComposeSent() {
 /* ---- WhatsApp leads: explicit WhatsApp number only (phone is NOT WhatsApp) ---- */
 let waLeadId = null, waEdited = false;
 const hasWhatsApp = l => Boolean((l.whatsapp || '').trim());
+function contactBadges(l) {
+  const out = [];
+  if (l.email) out.push(badge('✉ Email পাওয়া গেছে', 'b-info'));
+  if (hasWhatsApp(l)) out.push(badge('WhatsApp পাওয়া গেছে', 'b-ok'));
+  return out.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${out.join('')}</div>` : '';
+}
 function waDigits(num) {
   let d = String(num || '').replace(/\D/g, '');
   if (d.startsWith('00')) d = d.slice(2);
@@ -708,7 +714,7 @@ function renderCrmTable() {
   el.innerHTML = rows.length ? `<div style="overflow:auto"><table><tr><th>Business</th><th>Email</th><th>Status</th><th>Follow-up</th><th>Note</th><th></th></tr>
   ${rows.map(l => `<tr><td><b>${esc(l.name)}</b><br><span class="small">${esc(l.city || '')}${l.city && l.country ? ', ' : ''}${esc(l.country || '')} · Authenticity ${l.authenticity?.score ?? '-'}</span></td>
     <td>${esc(l.email || '—')}<br>${l.emailStatus ? statusBadge(l.emailStatus) : '<span class="small">not verified</span>'}${hasWhatsApp(l) ? `<br><span class="waNum">WhatsApp: ${esc(l.whatsapp)}</span>` : ''}</td>
-    <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+    <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select>${contactBadges(l)}</td>
     <td class="small">${l.nextFollowUp ? esc(l.nextFollowUp) : '—'}</td>
     <td><input value="${esc(l.notes || '')}" placeholder="note" style="margin:0;min-width:130px" onchange="setNote('${l.id}',this.value)"></td>
     <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}${hasWhatsApp(l) ? `<button class="btn small wa" onclick="openWhatsApp('${l.id}')">WhatsApp Message</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
