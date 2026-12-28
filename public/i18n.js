@@ -8,6 +8,13 @@
 (function () {
   var DICT = {
     /* CRM send mail */
+    /* profile setup / automated signature */
+    'আপনার Profile সাজান': 'Set Up Your Profile',
+    'একবার আপনার তথ্য দিলেই প্রতিটি email-এর signature-এ automatic বসে যাবে — নাম, professional title, প্রতিষ্ঠান, website ও email।': 'Add your details once and they will appear automatically in every email signature — name, professional title, institution, website and email.',
+    'পুরো নাম': 'Full Name',
+    'পরে করব': 'Do it later',
+    'নাম, email ও professional title দিন': 'Please add your name, email and professional title',
+    'Profile save হয়েছে — signature automatic বসবে': 'Profile saved — your signature will be added automatically',
     '✉ Mail পাঠান': '✉ Send Mail',
     'Mail পাঠান': 'Send Mail',
     'বন্ধ করুন': 'Close',
@@ -20,9 +27,6 @@
     'আবার তৈরি করুন': 'Regenerate',
     'Email আবার তৈরি হয়েছে': 'Email regenerated',
     'পাঠানো হয়েছে — Follow-up-এ রাখুন': 'Sent — put into Follow-up',
-    'সতর্কতা: Strict Send Gate pass হয়নি —': 'Warning: Strict Send Gate not passed —',
-    'যাচাই ছাড়া পাঠালে bounce/spam-এর ঝুঁকি থাকে। তবু পাঠাতে চাইলে নিচের ঘরে tick দিন।': 'Sending without verification risks bounces/spam. If you still want to send, tick the box below.',
-    'আমি ঝুঁকি বুঝে নিজের সিদ্ধান্তে পাঠাচ্ছি': 'I understand the risk and choose to send',
     'Gmail খুলবে আপনার নিজের account-এ — সেখানে দেখে নিয়ে নিজে Send চাপবেন। কোনো silent বা bulk sending হয় না, inbox-এ পৌঁছানোর guarantee-ও নেই। শুরুতে দিনে ২০–৩০টির বেশি পাঠাবেন না।': 'Gmail will open in your own account — review there and click Send yourself. No silent or bulk sending, and no inbox-placement guarantee. Start with no more than 20–30 per day.',
     'Gmail-এ Send চাপা হয়ে গেলে এখানে confirm করুন — lead-টি automatic Follow-up-এ চলে যাবে (': 'After clicking Send in Gmail, confirm here — this lead will automatically move into Follow-up (',
     'দিন পর প্রথম follow-up)।': 'days to first follow-up).',
@@ -55,7 +59,6 @@
     '১৫টি skill আর 90 দিনের পরিকল্পনা, ধাপে ধাপে।': '15 skills and a 90-day plan, step by step.',
     'সৎ কথা: কোনো system-ই client বা inbox-এ পৌঁছানোর guarantee দিতে পারে না। এই platform আপনার সম্ভাবনা সবচেয়ে বেশি বাড়ায় — সঠিক lead, সঠিক email, সঠিক follow-up দিয়ে।': 'Honest truth: no system can guarantee clients or inbox placement. This platform raises your chances the most — with the right leads, the right emails and the right follow-ups.',
     /* wizard */
-    '৭টি সহজ ধাপ। একটা করে শেষ করুন, tick দিন। অগ্রগতি save হয়ে থাকে।': '7 simple steps. Finish one at a time and tick it off. Your progress is saved.',
     'শেষ)': 'done)',
     'ধাপ': 'Step',
     'এই ধাপে যান': 'Go to this step',
@@ -171,7 +174,6 @@
     'Copy হয়েছে': 'Copied',
     'Draft save হয়েছে': 'Draft saved',
     'Sent হিসেবে mark হয়েছে। Follow-up:': 'Marked as sent. Follow-up:',
-    '[আপনার নাম Settings-এ লিখুন]': '[Add your name in Settings]',
     /* CRM */
     'সব lead, status, note আর হিসাব এক জায়গায়। Data আপনার browser-এ থাকে — মাঝে মাঝে Backup download করে রাখুন।': 'All leads, statuses, notes and records in one place. Data stays in your browser — download a backup from time to time.',
     'নাম/email খুঁজুন': 'Search name/email',
