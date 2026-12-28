@@ -7,11 +7,11 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 
 const DEFAULTS = {
   leads: [], drafts: [], verifications: [], suppression: [],
-  settings: { customService: '', name: '', email: '', title: 'Web Designer & WordPress Expert', institution: 'Freedom IT Institutions', website: 'https://freedomitinstitutions.com', dailyCap: 300, follow1: 5, follow2: 7 },
+  settings: { customService: '', finder: { country: 'United States', city: 'New York', customCity: '', category: 'Real Estate Agencies', customCategory: '' }, name: '', email: '', title: 'Web Designer & WordPress Expert', institution: 'Freedom IT Institutions', website: 'https://freedomitinstitutions.com', dailyCap: 300, follow1: 5, follow2: 7 },
   progress: {}
 };
 let S;
-try { S = { ...structuredClone(DEFAULTS), ...JSON.parse(localStorage.getItem('fgh_v1') || '{}') }; S.settings = { ...DEFAULTS.settings, ...(S.settings || {}) }; }
+try { S = { ...structuredClone(DEFAULTS), ...JSON.parse(localStorage.getItem('fgh_v1') || '{}') }; S.settings = { ...DEFAULTS.settings, ...(S.settings || {}) }; S.settings.finder = { ...DEFAULTS.settings.finder, ...((S.settings||{}).finder || {}) }; }
 catch { S = structuredClone(DEFAULTS); }
 const save = () => localStorage.setItem('fgh_v1', JSON.stringify(S));
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3400); }
@@ -24,6 +24,66 @@ async function api(path, body) {
 const STATUSES = ['New','Business Verified','Website Analyzed','Email Found','Email Verified','Ready for Outreach','Contacted','Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation','Converted','Not Interested','Lost'];
 const COUNTRIES = ['United States','United Kingdom','Canada','Australia','Germany','France','Netherlands','Switzerland','New Zealand','Ireland','United Arab Emirates','Saudi Arabia','Singapore','Bangladesh'];
 const CATEGORIES = ['Real Estate Agencies','Restaurants','Dental Clinics','Medical Clinics','Law Firms','Construction Companies','Marketing Agencies','Digital Agencies','Hotels','E-commerce Stores','Educational Institutions','Consulting Companies','Accounting Firms','Local Service Businesses','Interior Design Companies','Automotive Businesses','Small and Medium Businesses'];
+
+const CITIES = {
+  'United States': ['New York','Los Angeles','Chicago','Houston','Miami','Dallas','Atlanta','Seattle','San Francisco','Boston','Denver','Phoenix'],
+  'United Kingdom': ['London','Manchester','Birmingham','Leeds','Glasgow','Edinburgh','Bristol','Liverpool','Sheffield','Newcastle'],
+  'Canada': ['Toronto','Vancouver','Montreal','Calgary','Ottawa','Edmonton','Winnipeg','Quebec City','Hamilton','Kitchener'],
+  'Australia': ['Sydney','Melbourne','Brisbane','Perth','Adelaide','Gold Coast','Canberra','Newcastle','Wollongong','Geelong'],
+  'Germany': ['Berlin','Munich','Hamburg','Cologne','Frankfurt','Stuttgart','Düsseldorf','Leipzig','Dortmund','Essen'],
+  'France': ['Paris','Lyon','Marseille','Toulouse','Nice','Nantes','Bordeaux','Lille','Strasbourg','Montpellier'],
+  'Netherlands': ['Amsterdam','Rotterdam','The Hague','Utrecht','Eindhoven','Groningen','Tilburg','Almere','Breda','Nijmegen'],
+  'Switzerland': ['Zurich','Geneva','Basel','Bern','Lausanne','Winterthur','Lucerne','St. Gallen','Lugano','Biel'],
+  'New Zealand': ['Auckland','Wellington','Christchurch','Hamilton','Tauranga','Dunedin','Palmerston North','Napier','Rotorua','Whangarei'],
+  'Ireland': ['Dublin','Cork','Galway','Limerick','Waterford','Drogheda','Dundalk','Swords','Bray','Navan'],
+  'United Arab Emirates': ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Al Ain','Umm Al Quwain'],
+  'Saudi Arabia': ['Riyadh','Jeddah','Dammam','Mecca','Medina','Khobar','Dhahran','Tabuk','Abha','Taif'],
+  'Singapore': ['Singapore'],
+  'Bangladesh': ['Dhaka','Chattogram','Khulna','Rajshahi','Sylhet','Barishal','Cumilla','Narayanganj','Rangpur','Mymensingh']
+};
+const CUSTOM_CITY = '__custom_city', CUSTOM_CAT = '__custom_cat';
+function cityOptions(country, selected) {
+  const list = CITIES[country] || [];
+  return list.map(c => `<option ${c === selected ? 'selected' : ''}>${c}</option>`).join('')
+    + `<option value="${CUSTOM_CITY}" ${selected === CUSTOM_CITY ? 'selected' : ''}>✍ নিজের শহর লিখুন (Custom)</option>`;
+}
+function categoryOptions(selected) {
+  return CATEGORIES.map(c => `<option ${c === selected ? 'selected' : ''}>${c}</option>`).join('')
+    + `<option value="${CUSTOM_CAT}" ${selected === CUSTOM_CAT ? 'selected' : ''}>✍ নিজের Category লিখুন (Custom)</option>`;
+}
+function persistFinder() {
+  const f = S.settings.finder;
+  f.country = $('#fCountry')?.value || f.country;
+  f.city = $('#fCity')?.value || f.city;
+  f.customCity = ($('#fCustomCity')?.value || '').trim() || f.customCity;
+  f.category = $('#fCat')?.value || f.category;
+  f.customCategory = ($('#fCustomCat')?.value || '').trim() || f.customCategory;
+  save();
+}
+function finderCountryChanged() {
+  const country = $('#fCountry').value;
+  const first = (CITIES[country] || [])[0] || CUSTOM_CITY;
+  $('#fCity').innerHTML = cityOptions(country, first);
+  $('#fCity').value = first;
+  toggleFinderCustom();
+  persistFinder();
+}
+function toggleFinderCustom() {
+  const cityCustom = $('#fCity')?.value === CUSTOM_CITY;
+  const catCustom = $('#fCat')?.value === CUSTOM_CAT;
+  const cw = $('#fCustomCityWrap'), kw = $('#fCustomCatWrap');
+  if (cw) cw.style.display = cityCustom ? 'block' : 'none';
+  if (kw) kw.style.display = catCustom ? 'block' : 'none';
+  persistFinder();
+}
+function resolveFinderCity() {
+  if ($('#fCity').value !== CUSTOM_CITY) return $('#fCity').value;
+  return ($('#fCustomCity')?.value || '').trim();
+}
+function resolveFinderCategory() {
+  if ($('#fCat').value !== CUSTOM_CAT) return $('#fCat').value;
+  return ($('#fCustomCat')?.value || '').trim();
+}
 const SERVICES = ['WordPress Development','Elementor Website Design','Website Redesign','Landing Page Development','WooCommerce Development','Website Speed Optimization','Website Maintenance','Website Migration'];
 const CUSTOM_SERVICE = '__custom';
 function serviceOptions() {
@@ -163,13 +223,19 @@ RENDER.dashboard = () => {
 
 let lastResults = [];
 RENDER.finder = () => {
+  const f = S.settings.finder;
+  if (!COUNTRIES.includes(f.country)) f.country = 'United States';
+  if (f.city !== CUSTOM_CITY && !(CITIES[f.country] || []).includes(f.city)) f.city = (CITIES[f.country] || [])[0] || CUSTOM_CITY;
+  if (f.category !== CUSTOM_CAT && !CATEGORIES.includes(f.category)) f.category = CATEGORIES[0];
   $('#view').innerHTML = `<h1>Global Lead Finder</h1>
   <p class="sub">আসল business খুঁজুন OpenStreetMap থেকে। Default-এ শুধু প্রকাশিত email বা নিশ্চিত WhatsApp আছে এমন lead আসবে; বাকিরা বাদ যাবে, সংখ্যাও দেখাবে। Phone মানেই WhatsApp নয়।</p>
   <div class="card">
     <div class="grid">
-      <div><label>Country / দেশ</label><select id="fCountry">${COUNTRIES.map(c => `<option ${c === 'United States' ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-      <div><label>City / শহর</label><input id="fCity" value="New York"></div>
-      <div><label>Business Category</label><select id="fCat">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></div>
+      <div><label>Country / দেশ</label><select id="fCountry" onchange="finderCountryChanged()">${COUNTRIES.map(c => `<option ${c === f.country ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div><label>City / শহর</label><select id="fCity" onchange="toggleFinderCustom()">${cityOptions(f.country, f.city)}</select>
+        <div id="fCustomCityWrap" style="display:${f.city === CUSTOM_CITY ? 'block' : 'none'}"><label>আপনার শহরের নাম লিখুন</label><input id="fCustomCity" value="${esc(f.customCity || '')}" placeholder="যেমন: Austin" oninput="persistFinder()"></div></div>
+      <div><label>Business Category</label><select id="fCat" onchange="toggleFinderCustom()">${categoryOptions(f.category)}</select>
+        <div id="fCustomCatWrap" style="display:${f.category === CUSTOM_CAT ? 'block' : 'none'}"><label>আপনার Business Category লিখুন</label><input id="fCustomCat" value="${esc(f.customCategory || '')}" placeholder="যেমন: Plumbing Companies" oninput="persistFinder()"></div></div>
       <div><label>Keyword (ঐচ্ছিক)</label><input id="fKw" placeholder="যেমন: dental"></div>
       <div><label>কয়টি lead চান</label><input id="fLimit" type="number" value="20" min="1" max="50"></div>
       <div><label>শুধু contactable lead</label><select id="fContact"><option value="1" selected>হ্যাঁ (সুপারিশ করা)</option><option value="0">না, সব দেখান</option></select></div>
@@ -181,10 +247,14 @@ RENDER.finder = () => {
   <div id="fResults"></div>`;
 };
 async function runDiscover() {
+  const city = resolveFinderCity(), category = resolveFinderCategory();
+  if (!city) return toast('আগে শহরের নাম লিখুন');
+  if (!category) return toast('আগে Business Category লিখুন');
+  persistFinder();
   const btn = $('#fBtn'); btn.disabled = true; btn.textContent = 'খুঁজছি… অপেক্ষা করুন';
   $('#fDiag').innerHTML = '<p class="small">Business খোঁজা হচ্ছে, তারপর official website থেকে প্রকাশিত email যাচাই হচ্ছে…</p>';
   try {
-    const j = await api('/api/discover', { country: $('#fCountry').value, city: $('#fCity').value, category: $('#fCat').value, keyword: $('#fKw').value, limit: Number($('#fLimit').value), contactableOnly: $('#fContact').value === '1' });
+    const j = await api('/api/discover', { country: $('#fCountry').value, city, category, keyword: $('#fKw').value, limit: Number($('#fLimit').value), contactableOnly: $('#fContact').value === '1' });
     lastResults = j.businesses;
     $('#fDiag').innerHTML = `<div class="good"><b>${j.kept}টি contactable lead পাওয়া গেছে</b> · ${j.dropped}টি বাদ (যোগাযোগের উপায় নেই) · মোট pool ${j.poolSize}টি<br><span class="small">${j.diagnostics.map(esc).join('<br>')}</span></div>`;
     $('#fResults').innerHTML = j.businesses.length ? `<div class="card"><div class="row" style="justify-content:space-between"><h3>ফলাফল</h3><button class="btn small teal" onclick="saveAllLeads()">সব CRM-এ Save করুন</button></div>

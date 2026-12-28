@@ -18,6 +18,15 @@
     'সব সংখ্যা আপনার আসল data থেকে — কোনো বানানো হিসাব নেই। যেকোনো card-এ click করলেই সেই lead-গুলো দেখা যাবে।': 'Every number comes from your real data — no made-up figures. Click any card to see those leads.',
     'not verified': 'not verified',
     '✅ Strict Send Gate pass — এই lead-কে পাঠানো নিরাপদ।': '✅ Strict Send Gate passed — safe to send to this lead.',
+    /* lead finder city/category */
+    '✍ নিজের শহর লিখুন (Custom)': '✍ Write Your Own City (Custom)',
+    '✍ নিজের Category লিখুন (Custom)': '✍ Write Your Own Category (Custom)',
+    'আপনার শহরের নাম লিখুন': 'Write Your City Name',
+    'আপনার Business Category লিখুন': 'Write Your Business Category',
+    'যেমন: Austin': 'e.g. Austin',
+    'যেমন: Plumbing Companies': 'e.g. Plumbing Companies',
+    'আগে শহরের নাম লিখুন': 'Please write the city name first',
+    'আগে Business Category লিখুন': 'Please write the business category first',
     /* custom service */
     '✍ নিজের Service লিখুন (Custom)': '✍ Write Your Own Service (Custom)',
     'আপনার Service title লিখুন': 'Write Your Service Title',
