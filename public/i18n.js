@@ -18,6 +18,10 @@
     'সব সংখ্যা আপনার আসল data থেকে — কোনো বানানো হিসাব নেই। যেকোনো card-এ click করলেই সেই lead-গুলো দেখা যাবে।': 'Every number comes from your real data — no made-up figures. Click any card to see those leads.',
     'not verified': 'not verified',
     '✅ Strict Send Gate pass — এই lead-কে পাঠানো নিরাপদ।': '✅ Strict Send Gate passed — safe to send to this lead.',
+    /* custom service */
+    '✍ নিজের Service লিখুন (Custom)': '✍ Write Your Own Service (Custom)',
+    'আপনার Service title লিখুন': 'Write Your Service Title',
+    'যেমন: Restaurant Website Design': 'e.g. Restaurant Website Design',
     /* CRM send mail */
     /* profile setup / automated signature */
     'আপনার Profile সাজান': 'Set Up Your Profile',

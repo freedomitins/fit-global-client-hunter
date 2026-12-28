@@ -7,7 +7,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 
 const DEFAULTS = {
   leads: [], drafts: [], verifications: [], suppression: [],
-  settings: { name: '', email: '', title: 'Web Designer & WordPress Expert', institution: 'Freedom IT Institutions', website: 'https://freedomitinstitutions.com', dailyCap: 300, follow1: 5, follow2: 7 },
+  settings: { customService: '', name: '', email: '', title: 'Web Designer & WordPress Expert', institution: 'Freedom IT Institutions', website: 'https://freedomitinstitutions.com', dailyCap: 300, follow1: 5, follow2: 7 },
   progress: {}
 };
 let S;
@@ -24,7 +24,34 @@ async function api(path, body) {
 const STATUSES = ['New','Business Verified','Website Analyzed','Email Found','Email Verified','Ready for Outreach','Contacted','Replied','Interested','Meeting Scheduled','Proposal Sent','Negotiation','Converted','Not Interested','Lost'];
 const COUNTRIES = ['United States','United Kingdom','Canada','Australia','Germany','France','Netherlands','Switzerland','New Zealand','Ireland','United Arab Emirates','Saudi Arabia','Singapore','Bangladesh'];
 const CATEGORIES = ['Real Estate Agencies','Restaurants','Dental Clinics','Medical Clinics','Law Firms','Construction Companies','Marketing Agencies','Digital Agencies','Hotels','E-commerce Stores','Educational Institutions','Consulting Companies','Accounting Firms','Local Service Businesses','Interior Design Companies','Automotive Businesses','Small and Medium Businesses'];
-const SERVICES = ['WordPress Development','Elementor Website Design','Website Redesign','Landing Page Development','WooCommerce Development','Shopify Development','Website Speed Optimization','Website Maintenance','Website Migration','Technical SEO Improvements'];
+const SERVICES = ['WordPress Development','Elementor Website Design','Website Redesign','Landing Page Development','WooCommerce Development','Website Speed Optimization','Website Maintenance','Website Migration'];
+const CUSTOM_SERVICE = '__custom';
+function serviceOptions() {
+  return SERVICES.map(sv => `<option>${sv}</option>`).join('') + `<option value="${CUSTOM_SERVICE}">✍ নিজের Service লিখুন (Custom)</option>`;
+}
+function customServiceField(prefix) {
+  return `<div id="${prefix}CustomWrap" style="display:none"><label>আপনার Service title লিখুন</label><input id="${prefix}CustomService" value="${esc(S.settings.customService || '')}" placeholder="যেমন: Restaurant Website Design" oninput="customServiceTyped('${prefix}')"></div>`;
+}
+function toggleCustomService(prefix) {
+  const sel = document.getElementById(prefix + 'Service'), wrap = document.getElementById(prefix + 'CustomWrap');
+  if (!sel || !wrap) return;
+  const isCustom = sel.value === CUSTOM_SERVICE;
+  wrap.style.display = isCustom ? 'block' : 'none';
+  if (isCustom) document.getElementById(prefix + 'CustomService')?.focus();
+}
+function resolveService(prefix) {
+  const sel = document.getElementById(prefix + 'Service');
+  if (!sel) return SERVICES[0];
+  if (sel.value !== CUSTOM_SERVICE) return sel.value;
+  const typed = (document.getElementById(prefix + 'CustomService')?.value || '').trim();
+  if (typed) { S.settings.customService = typed; save(); return typed; }
+  return 'website design and development';
+}
+function customServiceTyped(prefix) {
+  const typed = (document.getElementById(prefix + 'CustomService')?.value || '').trim();
+  if (typed) { S.settings.customService = typed; save(); }
+  if (prefix === 'c') composeServiceChanged(false);
+}
 
 
 const ICONS={
@@ -330,7 +357,7 @@ RENDER.writer = () => {
   <p class="sub">আসল evidence ধরে মানবিক email তৈরি হয়। Subject, body, follow-up ১ ও ২ — signature-এ আপনার নাম-email automatic। পাঠানোর আগে নিজে পড়ে নিন।</p>
   <div class="card">
     ${leads.length ? `<label>Lead বাছুন</label><select id="wLead">${leads.map(l => `<option value="${l.id}">${esc(l.name)} — ${esc(l.email)} (${esc(l.emailStatus || 'not verified')})</option>`).join('')}</select>` : '<div class="note">Emailসহ lead নেই। আগে Lead Finder থেকে lead save করুন।</div>'}
-    <label>Service</label><select id="wService">${SERVICES.map(s => `<option>${s}</option>`).join('')}</select>
+    <label>Service</label><select id="wService" onchange="toggleCustomService('w')">${serviceOptions()}</select>${customServiceField('w')}
     <button class="btn" onclick="runWriter()" ${leads.length ? '' : 'disabled'}>✍️ Email তৈরি করুন</button>
     <div id="wOut" style="margin-top:14px"></div>
   </div>
@@ -339,7 +366,7 @@ RENDER.writer = () => {
 let lastDraft = null;
 function runWriter() {
   const lead = S.leads.find(l => l.id === $('#wLead').value); if (!lead) return;
-  const d = draftFor(lead, $('#wService').value);
+  const d = draftFor(lead, resolveService('w'));
   lastDraft = { ...d, leadId: lead.id, to: lead.email, createdAt: today() };
   const gate = gateCheck(lead);
   $('#wOut').innerHTML = `
@@ -403,7 +430,7 @@ function openCompose(leadId) {
     <button class="btn small ghost" onclick="closeCompose()">বন্ধ করুন</button></div>
     <p class="small"><b>${esc(lead.name)}</b>${lead.city ? ' · ' + esc(lead.city) : ''}${lead.category ? ' · ' + esc(lead.category) : ''}</p>
     <label>কার কাছে (To)</label><input id="cTo" value="${esc(lead.email)}" readonly>
-    <label>Service</label><select id="cService" onchange="composeServiceChanged()">${SERVICES.map(sv => `<option>${sv}</option>`).join('')}</select>
+    <label>Service</label><select id="cService" onchange="composeServiceChanged()">${serviceOptions()}</select>${customServiceField('c')}
     <label>Subject বাছুন</label><select id="cSubjectSel" onchange="document.getElementById('cSubject').value=this.value">${subjects.map(sv => `<option>${esc(sv)}</option>`).join('')}</select>
     <label>Subject (নিজের মতো বদলাতে পারবেন)</label><input id="cSubject" value="${esc(subjects[0])}">
     <label>Email Body</label><textarea id="cBody" oninput="composeEdited=true">${esc(composeBody(lead, service))}</textarea>
@@ -423,9 +450,10 @@ function openCompose(leadId) {
   document.body.appendChild(ov);
 }
 function closeCompose() { document.getElementById('composeModal')?.remove(); }
-function composeServiceChanged() {
+function composeServiceChanged(toggle = true) {
   const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
-  const service = $('#cService').value;
+  if (toggle) toggleCustomService('c');
+  const service = resolveService('c');
   const subjects = subjectOptions(lead, service);
   $('#cSubjectSel').innerHTML = subjects.map(sv => `<option>${esc(sv)}</option>`).join('');
   $('#cSubject').value = subjects[0];
@@ -433,12 +461,12 @@ function composeServiceChanged() {
 }
 function composeRegenerate() {
   const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
-  $('#cBody').value = composeBody(lead, $('#cService').value);
+  $('#cBody').value = composeBody(lead, resolveService('c'));
   composeEdited = false; toast('Email আবার তৈরি হয়েছে');
 }
 function composeDraft() {
   const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return null;
-  const d = draftFor(lead, $('#cService').value);
+  const d = draftFor(lead, resolveService('c'));
   const draft = { id: uid(), leadId: lead.id, to: lead.email, subject: $('#cSubject').value, body: $('#cBody').value, follow1: d.follow1, follow2: d.follow2, evidence: d.evidence, createdAt: today() };
   S.drafts.unshift(draft); save();
   return draft;
@@ -750,7 +778,7 @@ RENDER.calculator = () => {
   <p class="sub">কত দাম চাইবেন তার ধারণা নিন। এটি হিসাবের সাহায্য মাত্র — শেষ দাম কাজ ও client অনুযায়ী ঠিক করুন।</p>
   <div class="card">
     <div class="grid">
-      <div><label>Service</label><select id="cService">${SERVICES.map(s => `<option>${s}</option>`).join('')}</select></div>
+      <div><label>Service</label><select id="calcService" onchange="toggleCustomService('calc')">${serviceOptions()}</select>${customServiceField('calc')}</div>
       <div><label>আনুমানিক ঘণ্টা</label><input id="cHours" type="number" value="20" min="1"></div>
       <div><label>ঘণ্টাপ্রতি rate (USD)</label><input id="cRate" type="number" value="15" min="1"></div>
       <div><label>Revision কয়বার</label><input id="cRev" type="number" value="2" min="0"></div>
@@ -762,7 +790,7 @@ RENDER.calculator = () => {
 function runCalc() {
   const h = Number($('#cHours').value) || 0, r = Number($('#cRate').value) || 0, rev = Number($('#cRev').value) || 0;
   const base = h * r, total = Math.round(base * (1 + rev * 0.08));
-  $('#cOut').innerHTML = `<div class="good"><b>${esc($('#cService').value)}</b><br>
+  $('#cOut').innerHTML = `<div class="good"><b>${esc(resolveService('calc'))}</b><br>
   প্রস্তাবিত দাম: <b>$${Math.round(total * 0.85)} – $${Math.round(total * 1.2)}</b> (মাঝামাঝি $${total})<br>
   <span class="small">শুরুতে ৫০% অগ্রিম নিন। দাম বলার সময় কী কী পাবেন তা পরিষ্কার করে বলুন।</span></div>`;
 }
@@ -824,7 +852,7 @@ RENDER.settings = () => {
   <button class="btn small ghost" onclick="if(confirm('সব data মুছে ফেলবেন?')){localStorage.removeItem('fgh_v1');location.reload()}">সব Data মুছুন</button></div></div>`;
 };
 function saveSettings() {
-  S.settings = { name: $('#setName').value.trim(), email: $('#setEmail').value.trim(), title: $('#setTitle').value.trim(), institution: $('#setInst').value.trim(), website: $('#setWeb').value.trim(),
+  S.settings = { ...S.settings, name: $('#setName').value.trim(), email: $('#setEmail').value.trim(), title: $('#setTitle').value.trim(), institution: $('#setInst').value.trim(), website: $('#setWeb').value.trim(),
     dailyCap: Number($('#setCap').value) || 300, follow1: Number($('#setF1').value) || 5, follow2: Number($('#setF2').value) || 7 };
   save(); toast('Settings save হয়েছে');
 }
