@@ -7,6 +7,25 @@
    emails, notes in inputs) is never touched. */
 (function () {
   var DICT = {
+    /* CRM send mail */
+    '✉ Mail পাঠান': '✉ Send Mail',
+    'Mail পাঠান': 'Send Mail',
+    'বন্ধ করুন': 'Close',
+    'কার কাছে (To)': 'To',
+    'Subject বাছুন': 'Choose a subject',
+    'Subject (নিজের মতো বদলাতে পারবেন)': 'Subject (you can edit it)',
+    'Gmail-এ পাঠান': 'Send in Gmail',
+    'Mail app দিয়ে পাঠান': 'Send with mail app',
+    'Copy করুন': 'Copy',
+    'আবার তৈরি করুন': 'Regenerate',
+    'Email আবার তৈরি হয়েছে': 'Email regenerated',
+    'পাঠানো হয়েছে — Follow-up-এ রাখুন': 'Sent — put into Follow-up',
+    'সতর্কতা: Strict Send Gate pass হয়নি —': 'Warning: Strict Send Gate not passed —',
+    'যাচাই ছাড়া পাঠালে bounce/spam-এর ঝুঁকি থাকে। তবু পাঠাতে চাইলে নিচের ঘরে tick দিন।': 'Sending without verification risks bounces/spam. If you still want to send, tick the box below.',
+    'আমি ঝুঁকি বুঝে নিজের সিদ্ধান্তে পাঠাচ্ছি': 'I understand the risk and choose to send',
+    'Gmail খুলবে আপনার নিজের account-এ — সেখানে দেখে নিয়ে নিজে Send চাপবেন। কোনো silent বা bulk sending হয় না, inbox-এ পৌঁছানোর guarantee-ও নেই। শুরুতে দিনে ২০–৩০টির বেশি পাঠাবেন না।': 'Gmail will open in your own account — review there and click Send yourself. No silent or bulk sending, and no inbox-placement guarantee. Start with no more than 20–30 per day.',
+    'Gmail-এ Send চাপা হয়ে গেলে এখানে confirm করুন — lead-টি automatic Follow-up-এ চলে যাবে (': 'After clicking Send in Gmail, confirm here — this lead will automatically move into Follow-up (',
+    'দিন পর প্রথম follow-up)।': 'days to first follow-up).',
     'লাইট': 'Light',
     'ডার্ক': 'Dark',
     /* sidebar / chrome */

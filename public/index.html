@@ -75,6 +75,10 @@ html[data-theme="dark"] .ic{background:linear-gradient(135deg,rgba(16,208,240,.2
 html[data-theme="dark"] #toast{background:#0D4066;border:1px solid rgba(127,231,250,.35)}
 html[data-theme="dark"] .hero{background:linear-gradient(125deg,#051222,#0A2E4F 55%,#1060A0)}
 body,.card,input,select,textarea,pre,.btn.ghost{transition:background-color .25s,color .25s,border-color .25s}
+.modalOverlay{position:fixed;inset:0;background:rgba(7,24,43,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px}
+.modalPanel{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:18px;max-width:680px;width:100%;padding:22px;box-shadow:0 18px 50px rgba(7,24,43,.35)}
+.modalPanel textarea{min-height:230px;line-height:1.6}
+html[data-theme="dark"] .modalPanel{background:#0D2742;border-color:var(--border)}
 @media(max-width:820px){aside{position:fixed;left:-270px;z-index:40;transition:left .25s}aside.open{left:0}.menuBtn{display:inline-block;margin-bottom:14px}main{padding:16px}.hero h1{font-size:27px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>

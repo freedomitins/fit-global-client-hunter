@@ -339,9 +339,115 @@ function renderCrmTable() {
     <td><select onchange="setStatus('${l.id}',this.value)" style="margin:0;min-width:150px">${STATUSES.map(s => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
     <td class="small">${l.nextFollowUp ? esc(l.nextFollowUp) : '—'}</td>
     <td><input value="${esc(l.notes || '')}" placeholder="note" style="margin:0;min-width:130px" onchange="setNote('${l.id}',this.value)"></td>
-    <td><button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></td></tr>`).join('')}</table></div>`
+    <td><div style="display:flex;flex-direction:column;gap:6px">${l.email ? `<button class="btn small" onclick="openCompose('${l.id}')">✉ Mail পাঠান</button>` : ''}<button class="btn small ghost" onclick="deleteLead('${l.id}')">মুছুন</button></div></td></tr>`).join('')}</table></div>`
     : '<p class="small">কোনো lead নেই। Lead Finder থেকে শুরু করুন।</p>';
 }
+
+/* ---- Per-lead Send Mail (Smart CRM) ---- */
+let composeLeadId = null, composeEdited = false;
+function subjectOptions(lead, service) {
+  const issue = lead.scan?.issues?.[0];
+  const opts = [
+    `Quick idea for ${lead.name}'s website`,
+    issue ? `Noticed something on ${lead.name}'s website` : `A small website idea for ${lead.name}`,
+    `Helping ${lead.name} get more enquiries from your website`,
+    `${service} help for ${lead.name}`,
+    lead.city ? `Website improvement idea for a ${lead.city} business` : `Website improvement idea for ${lead.name}`,
+    `Short intro — web designer for ${lead.category || 'local businesses'}`,
+    `Making ${lead.name}'s website faster and easier to use`,
+    `WordPress help for ${lead.name} — a quick thought`
+  ];
+  return [...new Set(opts)];
+}
+function composeBody(lead, service) {
+  const issue = lead.scan?.issues?.[0];
+  const opening = issue
+    ? `While looking at your website, I noticed ${issue.issue.toLowerCase()} (${issue.evidence}). It is a small thing, but fixing it can make a real difference for visitors who are ready to contact you.`
+    : `I came across ${lead.name}${lead.city ? ' in ' + lead.city : ''} and spent a little time looking at your online presence. I believe there is a good opportunity to make your website work harder for you — bringing in more enquiries from the visitors you already get.`;
+  return `Hello ${lead.name} team,\n\n${opening}\n\nI am a professional web designer, developer and WordPress expert. I help businesses with ${service.toLowerCase()}, and also with custom WordPress and Elementor websites, redesigns, speed improvements, WooCommerce stores, landing pages and ongoing maintenance.\n\nIf you like, I can send you a short, no-obligation summary of exactly what I would improve for ${lead.name} — or we can have a quick call, whichever suits you better.\n\nWould that be helpful?` + signature();
+}
+function openCompose(leadId) {
+  const lead = S.leads.find(l => l.id === leadId); if (!lead || !lead.email) return;
+  composeLeadId = leadId; composeEdited = false;
+  const service = SERVICES[0];
+  const subjects = subjectOptions(lead, service);
+  const gate = gateCheck(lead);
+  closeCompose();
+  const ov = document.createElement('div');
+  ov.className = 'modalOverlay'; ov.id = 'composeModal';
+  ov.innerHTML = `<div class="modalPanel" role="dialog" aria-modal="true">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">✉ Mail পাঠান</h2>
+    <button class="btn small ghost" onclick="closeCompose()">বন্ধ করুন</button></div>
+    <p class="small">${esc(lead.name)} · ${esc(lead.city || '')}${lead.category ? ' · ' + esc(lead.category) : ''}</p>
+    ${gate.pass ? '<div class="good">✅ Strict Send Gate pass — এই lead-কে পাঠানো নিরাপদ।</div>'
+      : `<div class="note">⚠️ সতর্কতা: Strict Send Gate pass হয়নি — ${gate.reasons.map(esc).join('; ')}। যাচাই ছাড়া পাঠালে bounce/spam-এর ঝুঁকি থাকে। তবু পাঠাতে চাইলে নিচের ঘরে tick দিন।<br><label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="cOverride" style="width:auto;margin:0" onchange="composeGateToggle()"> আমি ঝুঁকি বুঝে নিজের সিদ্ধান্তে পাঠাচ্ছি</label></div>`}
+    <label>কার কাছে (To)</label><input id="cTo" value="${esc(lead.email)}" readonly>
+    <label>Service</label><select id="cService" onchange="composeServiceChanged()">${SERVICES.map(sv => `<option>${sv}</option>`).join('')}</select>
+    <label>Subject বাছুন</label><select id="cSubjectSel" onchange="document.getElementById('cSubject').value=this.value">${subjects.map(sv => `<option>${esc(sv)}</option>`).join('')}</select>
+    <label>Subject (নিজের মতো বদলাতে পারবেন)</label><input id="cSubject" value="${esc(subjects[0])}">
+    <label>Email Body</label><textarea id="cBody" oninput="composeEdited=true">${esc(composeBody(lead, service))}</textarea>
+    <div class="row">
+      <button class="btn" id="cGmailBtn" onclick="sendViaGmail()" ${gate.pass ? '' : 'disabled'}>Gmail-এ পাঠান</button>
+      <button class="btn ghost" id="cMailtoBtn" onclick="sendViaMailto()" ${gate.pass ? '' : 'disabled'}>Mail app দিয়ে পাঠান</button>
+      <button class="btn ghost" onclick="copyText(document.getElementById('cSubject').value+'\\n\\n'+document.getElementById('cBody').value)">Copy করুন</button>
+      <button class="btn ghost" onclick="composeRegenerate()">আবার তৈরি করুন</button>
+    </div>
+    <p class="small">Gmail খুলবে আপনার নিজের account-এ — সেখানে দেখে নিয়ে নিজে Send চাপবেন। কোনো silent বা bulk sending হয় না, inbox-এ পৌঁছানোর guarantee-ও নেই। শুরুতে দিনে ২০–৩০টির বেশি পাঠাবেন না।</p>
+    <div id="cConfirm" style="display:none" class="good">
+      <p style="margin:0 0 10px">Gmail-এ Send চাপা হয়ে গেলে এখানে confirm করুন — lead-টি automatic Follow-up-এ চলে যাবে (${Number(S.settings.follow1) || 5} দিন পর প্রথম follow-up)।</p>
+      <button class="btn teal" onclick="confirmComposeSent()">পাঠানো হয়েছে — Follow-up-এ রাখুন</button>
+    </div>
+  </div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) closeCompose(); });
+  document.body.appendChild(ov);
+}
+function closeCompose() { document.getElementById('composeModal')?.remove(); }
+function composeGateToggle() {
+  const ok = document.getElementById('cOverride')?.checked;
+  ['cGmailBtn', 'cMailtoBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !ok; });
+}
+function composeServiceChanged() {
+  const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
+  const service = $('#cService').value;
+  const subjects = subjectOptions(lead, service);
+  $('#cSubjectSel').innerHTML = subjects.map(sv => `<option>${esc(sv)}</option>`).join('');
+  $('#cSubject').value = subjects[0];
+  if (!composeEdited) $('#cBody').value = composeBody(lead, service);
+}
+function composeRegenerate() {
+  const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
+  $('#cBody').value = composeBody(lead, $('#cService').value);
+  composeEdited = false; toast('Email আবার তৈরি হয়েছে');
+}
+function composeDraft() {
+  const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return null;
+  const d = draftFor(lead, $('#cService').value);
+  const draft = { id: uid(), leadId: lead.id, to: lead.email, subject: $('#cSubject').value, body: $('#cBody').value, follow1: d.follow1, follow2: d.follow2, evidence: d.evidence, createdAt: today() };
+  S.drafts.unshift(draft); save();
+  return draft;
+}
+function sendViaGmail() {
+  const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
+  composeDraft();
+  const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(lead.email)
+    + '&su=' + encodeURIComponent($('#cSubject').value) + '&body=' + encodeURIComponent($('#cBody').value);
+  window.open(url, '_blank');
+  document.getElementById('cConfirm').style.display = 'block';
+}
+function sendViaMailto() {
+  const lead = S.leads.find(l => l.id === composeLeadId); if (!lead) return;
+  composeDraft();
+  window.location.href = 'mailto:' + encodeURIComponent(lead.email)
+    + '?subject=' + encodeURIComponent($('#cSubject').value) + '&body=' + encodeURIComponent($('#cBody').value);
+  document.getElementById('cConfirm').style.display = 'block';
+}
+function confirmComposeSent() {
+  if (!composeLeadId) return;
+  markSent(composeLeadId);
+  closeCompose();
+  if (current === 'crm') renderCrmTable();
+}
+
 function setStatus(id, st) {
   const l = S.leads.find(x => x.id === id); if (!l) return;
   l.status = st;
