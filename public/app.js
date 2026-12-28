@@ -567,10 +567,10 @@ function confirmComposeSent() {
 /* ---- WhatsApp leads: explicit WhatsApp number only (phone is NOT WhatsApp) ---- */
 let waLeadId = null, waEdited = false;
 const hasWhatsApp = l => Boolean((l.whatsapp || '').trim());
-function contactBadges(l) {
+function contactBadges(l, opts = {}) {
   const out = [];
-  if (l.email) out.push(badge('✉ Email পাওয়া গেছে', 'b-info'));
-  if (hasWhatsApp(l)) out.push(badge('WhatsApp পাওয়া গেছে', 'b-ok'));
+  if (l.email && !opts.hideEmail) out.push(badge('✉ Email পাওয়া গেছে', 'b-info'));
+  if (hasWhatsApp(l) && !opts.hideWhatsApp) out.push(badge('WhatsApp পাওয়া গেছে', 'b-ok'));
   return out.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${out.join('')}</div>` : '';
 }
 function waDigits(num) {
@@ -719,6 +719,14 @@ function leadStatusBadge(l) {
     <a href="#" class="small" onclick="setStatus('${l.id}','Replied');return false">Reply এসেছে</a>
     <a href="#" class="small" onclick="setStatus('${l.id}','Converted');return false">Client হয়েছে</a>
     <a href="#" class="small" onclick="setStatus('${l.id}','Not Interested');return false">আগ্রহী নয়</a></div>` : '';
+  // One badge per channel, never duplicated: contact badges already say
+  // Email/WhatsApp Found, so the workflow badge is hidden when it would
+  // repeat them ('Email Found', or 'New' when a contact channel exists).
+  // 'Email Verified' replaces the Email Found badge instead of doubling it.
+  const hasContact = Boolean(l.email) || hasWhatsApp(l);
+  if (st === 'Email Found' && hasContact) return contactBadges(l) + quick;
+  if (st === 'New' && hasContact) return contactBadges(l) + quick;
+  if (st === 'Email Verified') return badge(st, 'b-info') + contactBadges(l, { hideEmail: true }) + quick;
   return badge(st, cls) + contactBadges(l) + quick;
 }
 function renderCrmTable() {
